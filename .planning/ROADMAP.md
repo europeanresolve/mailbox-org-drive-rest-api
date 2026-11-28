@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Foundations, OX Spike and Storage Layer** - Local stack, CI, fail-fast config, PII-free logs, WebDAV compatibility matrix, and a path-safe StorageAdapter
 - [x] **Phase 2: Collections, Access Policy and Anonymous Hardening** - Config-defined collections with strict validation, CRUD, default-deny policy, API keys, and abuse-resistant anonymous form submission (completed 2026-11-22)
-- [ ] **Phase 3: Mirror Worker** - Debounced, single-writer, formula-safe `.xlsx` mirror per collection with recovery and operator status
+- [x] **Phase 3: Mirror Worker** - Debounced, single-writer, formula-safe `.xlsx` mirror per collection with recovery and operator status (completed 2026-11-29)
 - [ ] **Phase 4: Read-only Content** - Sheets as JSON, `.docx` as Markdown and file downloads from an ETag-validated cache with stale-if-error
 
 ## Phase Details
@@ -80,7 +80,7 @@ Plans (listed in wave order):
   3. With two instances running, a two-instance integration test shows only one writes the mirror at a time; each write is a direct PUT over the final file per the spike, with no temp files; and an unchanged collection is not re-uploaded
   4. After a crash between a record write and its mirror update, the mirror catches up automatically through the boot-time and periodic reconciler, with no manual step
   5. Operator with an API key can read mirror status (last mirrored, lag, last error) and trigger a full rebuild from MongoDB, and Deployer can run the single container image as role `api`, `worker` or `all` needing only MongoDB (no Kong or Keycloak)
-**Plans:** 8/8 plans executed
+**Plans:** 8/8 plans complete
 
 Plans (listed in wave order):
 - [x] 03-01-PLAN.md — Tracer: exceljs, mirror config, dirty mark, direct PUT mirror for one collection, ROLE (wave 1)
@@ -114,5 +114,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundations, OX Spike and Storage Layer | 12/12 | In Progress | - |
 | 2. Collections, Access Policy and Anonymous Hardening | 8/8 | Complete    | 2026-11-22 |
-| 3. Mirror Worker | 2/8 | In Progress | - |
+| 3. Mirror Worker | 8/8 | Complete    | 2026-11-29 |
 | 4. Read-only Content | 0/TBD | Not started | - |
