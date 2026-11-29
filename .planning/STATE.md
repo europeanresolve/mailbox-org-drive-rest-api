@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 04
 current_phase_name: Read-only Content
 status: executing
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-11-29T17:47:30.000Z"
+stopped_at: Completed 04-06-PLAN.md
+last_updated: "2026-11-29T19:54:20.330Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 04 execution started
-state_head: 70d46978e2d701bcae61fe31ff701d02325c2bf7
+state_head: 58ce9cfbb0d9fb053db56cf03aa25a2e1edac21e
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 38
-  completed_plans: 33
+  completed_plans: 34
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 ## Current Position
 
 Phase: 04 (Read-only Content) — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Ready to execute
 Last activity: 2026-11-29 — Completed 04-05 (xlsx read semantics)
 
@@ -88,6 +88,7 @@ Progress: [██████░░░░] 55%
 | Phase 04-read-only-content P03 | 25 | 2 tasks | 9 files |
 | Phase 04-read-only-content P04 | 45min | 2 tasks | 11 files |
 | Phase 04-read-only-content P05 | 65min | 2 tasks | 7 files |
+| Phase 04-read-only-content P06 | 65min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -147,6 +148,8 @@ Recent decisions affecting current work:
 - [Phase 04-read-only-content]: SingleFlight is in-process per D-22; Mongo lease upgrade path in shortcut comment
 - [Phase 04-read-only-content]: Stale-if-error only for unavailable drive/storage, never rate-limited (D-15)
 - [Phase 04-read-only-content]: Date-only cells use numFmt time tokens; joined nested fields merge into object-array elements (04-05)
+- [Phase 04-read-only-content]: Package gate approved turndown 7.2.5 and @types/turndown 5.0.6
+- [Phase 04-read-only-content]: mammoth 1.13.0 publishes w:vanish hidden runs in markdown output
 
 ### Pending Todos
 
@@ -170,6 +173,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T17:46:26.685Z
-Stopped at: Completed 04-04-PLAN.md
+Last session: 2026-11-29T19:54:20.180Z
+Stopped at: Completed 04-06-PLAN.md
 Resume file: None
