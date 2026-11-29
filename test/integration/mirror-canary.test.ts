@@ -232,9 +232,9 @@ describe("mirror canary sweep (03-08)", () => {
 			},
 			mounts: {
 				live: { path: `${parent}/live`, mode: "read-write" },
-				mirror: { path: mirrorMount, mode: "read-write" },
+				mirrored: { path: mirrorMount, mode: "read-write" },
 			},
-			mirror: { mount: "mirror", maxCellLength: 100 },
+			mirror: { mount: "mirrored", maxCellLength: 100 },
 			collections: canaryCollection,
 		};
 		const file = join(scratch, "config.yaml");

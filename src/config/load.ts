@@ -6,6 +6,9 @@ import { type Document, isNode, parseDocument } from "yaml";
 import {
 	apiKeyIssues,
 	collectionIssues,
+	firstSegment,
+	isCanonicalOrigin,
+	RESERVED_COLLECTION_NAMES,
 	resolveSchemaRefs,
 } from "../collections/definition.ts";
 import {
@@ -14,6 +17,7 @@ import {
 	type MountMode,
 } from "../storage/mounts.ts";
 import {
+	COLLECTION_NAME_PATTERN,
 	type Config,
 	ConfigSchema,
 	DEFAULT_BODY_LIMIT,
@@ -46,6 +50,7 @@ export class ConfigError extends Error {
 
 const DEFAULT_CONFIG_FILE = "config/config.yaml";
 const MOUNT_NAME = new RegExp(MOUNT_NAME_PATTERN);
+const COLLECTION_NAME = new RegExp(COLLECTION_NAME_PATTERN);
 const VARIABLE_NAME = /^[A-Z_][A-Z0-9_]*$/;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -342,6 +347,76 @@ function mirrorIssues(document: unknown, failed: Set<string>): ConfigIssue[] {
 	return issues;
 }
 
+function mountEntry(
+	mounts: Record<string, unknown>,
+	name: string,
+	failed: Set<string>,
+): { mode?: string } | undefined {
+	const entry = mounts[name];
+	if (!isRecord(entry)) return undefined;
+	if (failed.has(`/mounts/${name}/path`)) return undefined;
+	return entry as { mode?: string };
+}
+
+function contentIssues(document: unknown, failed: Set<string>): ConfigIssue[] {
+	if (!isRecord(document)) return [];
+	const mounts = isRecord(document.mounts) ? document.mounts : {};
+	const issues: ConfigIssue[] = [];
+
+	const collectionSegments = new Set<string>();
+	if (isRecord(document.collections)) {
+		for (const name of Object.keys(document.collections)) {
+			if (!COLLECTION_NAME.test(name)) continue;
+			const entry = document.collections[name];
+			if (!isRecord(entry)) continue;
+			collectionSegments.add(firstSegment(name));
+		}
+	}
+
+	for (const name of Object.keys(mounts)) {
+		if (!MOUNT_NAME.test(name)) continue;
+		const base = `/mounts/${name}`;
+		if (RESERVED_COLLECTION_NAMES.has(name)) {
+			issues.push({ code: "mount.RESERVED_NAME", at: base });
+		}
+		if (collectionSegments.has(name)) {
+			issues.push({ code: "mount.COLLECTION_CLASH", at: base });
+		}
+		const entry = mounts[name];
+		if (
+			isRecord(entry) &&
+			isRecord(entry.cors) &&
+			Array.isArray(entry.cors.origins)
+		) {
+			entry.cors.origins.forEach((origin, index) => {
+				if (typeof origin === "string" && !isCanonicalOrigin(origin)) {
+					issues.push({
+						code: "mount.INVALID_ORIGIN",
+						at: `${base}/cors/origins/${index}`,
+					});
+				}
+			});
+		}
+	}
+
+	const images = document.images;
+	if (isRecord(images) && typeof images.mount === "string") {
+		const at = "/images/mount";
+		if (failed.has(at)) return issues;
+		const mountName = images.mount;
+		if (!MOUNT_NAME.test(mountName) || !isRecord(mounts[mountName])) {
+			issues.push({ code: "images.MOUNT_UNKNOWN", at });
+		} else {
+			const entry = mountEntry(mounts, mountName, failed);
+			if (entry?.mode === "read") {
+				issues.push({ code: "images.MOUNT_NOT_WRITABLE", at });
+			}
+		}
+	}
+
+	return issues;
+}
+
 function mountIssues(document: unknown, failed: Set<string>): ConfigIssue[] {
 	if (!isRecord(document) || !isRecord(document.mounts)) return [];
 	const defs: Record<string, MountDef> = {};
@@ -532,6 +607,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 	if (urlIssue !== undefined) semantic.push(urlIssue);
 	semantic.push(...trustProxyIssues(document));
 	semantic.push(...mountIssues(document, failed));
+	semantic.push(...contentIssues(document, failed));
 	semantic.push(...mirrorIssues(document, failed));
 	semantic.push(...collectionIssues(document, failed));
 	semantic.push(...apiKeyIssues(document, failed));

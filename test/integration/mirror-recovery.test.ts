@@ -279,9 +279,9 @@ describe("mirror reconcile and failure recovery", () => {
 			},
 			mounts: {
 				live: { path: `${parent}/live`, mode: "read-write" },
-				mirror: { path: mirrorMount, mode: "read-write" },
+				mirrored: { path: mirrorMount, mode: "read-write" },
 			},
-			mirror: { mount: "mirror" },
+			mirror: { mount: "mirrored" },
 			collections: contactCollection,
 		};
 		const file = join(scratch, "config.yaml");

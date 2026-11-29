@@ -9,17 +9,15 @@ import {
 } from "../config/schema.ts";
 import { createRecordAjv } from "./validator.ts";
 
-/** D-16 list plus `v1`: names that would shadow a fixed route or a later feature. */
+/** D-02: names that would shadow a fixed route or a later feature (mounts and collections). */
 export const RESERVED_COLLECTION_NAMES: ReadonlySet<string> = new Set([
-	"files",
-	"sheets",
-	"documents",
 	"mirror",
 	"admin",
 	"docs",
 	"health",
 	"ready",
 	"v1",
+	"cache",
 ]);
 
 /** Server-owned fields; a user property of the same name would be shadowed in every response. */
@@ -32,7 +30,7 @@ const RESERVED_PROPERTIES: ReadonlySet<string> = new Set([
 const MOUNT_NAME = new RegExp(MOUNT_NAME_PATTERN);
 const COLLECTION_NAME = new RegExp(COLLECTION_NAME_PATTERN);
 
-function firstSegment(name: string): string {
+export function firstSegment(name: string): string {
 	const slash = name.indexOf("/");
 	return slash === -1 ? name : name.slice(0, slash);
 }
@@ -407,7 +405,7 @@ function indexIssues(
 }
 
 /** True when `value` is already the canonical serialisation of an http(s) origin. */
-function isCanonicalOrigin(value: string): boolean {
+export function isCanonicalOrigin(value: string): boolean {
 	try {
 		const url = new URL(value);
 		return (

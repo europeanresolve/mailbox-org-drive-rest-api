@@ -205,6 +205,7 @@ function contentDocument(overrides: Record<string, unknown>) {
 			webdav: {
 				url: "https://dav.example.invalid/",
 				username: "user@example.invalid",
+				// biome-ignore lint/suspicious/noTemplateCurlyInString: deployer env placeholder
 				password: "${WEBDAV_APP_PASSWORD}",
 			},
 		},
@@ -268,7 +269,7 @@ describe("shared /v1 namespace (04-03)", () => {
 		expect(() =>
 			loadContentDoc({
 				mounts: {
-					x: { path: "/x", mode: "read-write" },
+					events: { path: "/events", mode: "read-write" },
 					forms: { path: "/forms", mode: "read-write" },
 				},
 				collections: {
@@ -286,9 +287,9 @@ describe("shared /v1 namespace (04-03)", () => {
 					forms: { path: "/forms", mode: "read-write" },
 				},
 			});
-			expect(
-				has(error.issues, "mount.RESERVED_NAME", `/mounts/${name}`),
-			).toBe(true);
+			expect(has(error.issues, "mount.RESERVED_NAME", `/mounts/${name}`)).toBe(
+				true,
+			);
 		});
 	}
 

@@ -29,7 +29,7 @@ export type CollectionsAppOptions = {
 	/** Test-only timing overrides, passed through to `start()`. */
 	mirrorTimings?: Partial<MirrorTimings>;
 	/**
-	 * When true, adds a dedicated read-write `mirror` mount and points the
+	 * When true, adds a dedicated read-write `mirrored` mount and points the
 	 * mirror block at it. When false/omitted, mirror uses mount `live`.
 	 */
 	mirror?: boolean;
@@ -108,7 +108,7 @@ export async function collectionsApp(
 	if (useMirrorMount) {
 		await ensureFolder(mirrorFolder);
 		await ensureFolder(livePath);
-		mounts.mirror = { path: mirrorFolder, mode: "read-write" };
+		mounts.mirrored = { path: mirrorFolder, mode: "read-write" };
 	}
 
 	const document = {
@@ -122,7 +122,7 @@ export async function collectionsApp(
 		},
 		mounts,
 		mirror: {
-			mount: useMirrorMount ? "mirror" : "live",
+			mount: useMirrorMount ? "mirrored" : "live",
 			...(options.mirrorConfig ?? {}),
 		},
 		...(options.server ? { server: options.server } : {}),
