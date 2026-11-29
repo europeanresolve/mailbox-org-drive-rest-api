@@ -4,6 +4,7 @@ import type { DestinationStream } from "pino";
 import type { KeyStore } from "./auth/api-keys.ts";
 import { registerCollections } from "./collections/routes.ts";
 import type { Config } from "./config/schema.ts";
+import { registerCacheRoutes } from "./content/refresh-routes.ts";
 import { registerContentRoutes } from "./content/routes.ts";
 import type { ContentService } from "./content/service.ts";
 import { registerDocs } from "./http/docs.ts";
@@ -63,6 +64,9 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
 		registerMirrorRoutes(app, options.mirror);
 	}
 	if (options.collections) registerCollections(app, options.collections);
-	if (options.content) registerContentRoutes(app, options.content);
+	if (options.content) {
+		registerContentRoutes(app, options.content);
+		registerCacheRoutes(app, options.content);
+	}
 	return app;
 }

@@ -8,6 +8,7 @@ import { PROBLEM_JSON, problem } from "../http/logging.ts";
 import { parseContentAddress } from "./address.ts";
 import type { CacheEntry } from "./cache-store.ts";
 import { cacheControl, ifNoneMatch, responseEtag } from "./etag.ts";
+import { sendContentProblem } from "./problem.ts";
 import { ContentError, type ContentService } from "./service.ts";
 
 function reject(reply: FastifyReply, status: number) {
@@ -91,9 +92,7 @@ async function handleContent(
 		entry = await service.get(mountName, address.path, "workbook");
 	} catch (error) {
 		if (error instanceof ContentError) {
-			if (error.kind === "not-found") return reject(reply, 404);
-			if (error.kind === "unavailable") return reject(reply, 503);
-			return reject(reply, 502);
+			return sendContentProblem(reply, error);
 		}
 		throw error;
 	}
