@@ -71,6 +71,12 @@ export class ContentService {
 		this.#log = options.log;
 	}
 
+	mountView(mount: string): ReadableMount | WritableMount {
+		const view = this.#views.get(mount);
+		if (view === undefined) throw new ContentError("not-found");
+		return view;
+	}
+
 	async stat(mount: string, path: string): Promise<StatEntry> {
 		const view = this.#views.get(mount);
 		if (view === undefined) throw new ContentError("not-found");

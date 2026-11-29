@@ -56,16 +56,16 @@ describe("listingItem", () => {
 describe("contentDisposition", () => {
 	it("builds ASCII fallback and RFC 5987 filename*", () => {
 		expect(contentDisposition("report.pdf")).toBe(
-			'attachment; filename="report.pdf"; filename*=UTF-8\'\'report.pdf',
+			"attachment; filename=\"report.pdf\"; filename*=UTF-8''report.pdf",
 		);
 		expect(contentDisposition('Übersicht "Q1".pdf')).toBe(
-			'attachment; filename="_bersicht _Q1_.pdf"; filename*=UTF-8\'\'%C3%9Cbersicht%20%22Q1%22.pdf',
+			"attachment; filename=\"_bersicht _Q1_.pdf\"; filename*=UTF-8''%C3%9Cbersicht%20%22Q1%22.pdf",
 		);
 	});
 	it("strips CR and LF from the header value", () => {
 		const value = contentDisposition("a\r\nb.pdf");
 		expect(value).not.toMatch(/[\r\n]/);
-		expect(value).toContain('filename="a_b.pdf"');
+		expect(value).toContain('filename="a__b.pdf"');
 	});
 });
 

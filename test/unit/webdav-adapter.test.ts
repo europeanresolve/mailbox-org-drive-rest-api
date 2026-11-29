@@ -195,7 +195,10 @@ describe("WebDavAdapter request discipline", () => {
 	it("holds one slot per buffered read until the body has arrived", async () => {
 		const { server, adapter, path } = await start({ concurrency: 1 });
 		server.script(() => ({ delayMs: 50 }));
-		await Promise.all([adapter.read(path("a.txt")), adapter.read(path("b.txt"))]);
+		await Promise.all([
+			adapter.read(path("a.txt")),
+			adapter.read(path("b.txt")),
+		]);
 		expect(server.requests).toHaveLength(4);
 		expect(server.requests.filter((r) => r.method === "GET")).toHaveLength(2);
 		expect(server.maxInFlight).toBe(1);

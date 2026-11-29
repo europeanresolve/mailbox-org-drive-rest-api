@@ -7,9 +7,14 @@ import type { Config, MountPolicy } from "../config/schema.ts";
 import { PROBLEM_JSON, problem } from "../http/logging.ts";
 import { parseContentAddress } from "./address.ts";
 import type { CacheEntry } from "./cache-store.ts";
+import { sendDownload } from "./download.ts";
 import { cacheControl, ifNoneMatch, responseEtag } from "./etag.ts";
 import { sendContentProblem } from "./problem.ts";
 import { ContentError, type ContentService } from "./service.ts";
+
+function fileBaseName(path: string): string {
+	return path.includes("/") ? (path.split("/").at(-1) ?? path) : path;
+}
 
 function reject(reply: FastifyReply, status: number) {
 	return reply.status(status).type(PROBLEM_JSON).send(problem(status));
@@ -100,12 +105,33 @@ async function serveListing(
 	);
 }
 
+async function sendPathDownload(
+	request: FastifyRequest,
+	reply: FastifyReply,
+	mountName: string,
+	path: string,
+	policy: MountPolicy,
+	effectiveTtl: number,
+	maxDownloadBytes: number,
+	service: ContentService,
+): Promise<unknown> {
+	return sendDownload(reply, request, {
+		view: service.mountView(mountName),
+		path,
+		name: fileBaseName(path),
+		policy,
+		ttlSeconds: effectiveTtl,
+		maxDownloadBytes,
+	});
+}
+
 async function handleContent(
 	request: FastifyRequest,
 	reply: FastifyReply,
 	mountName: string,
 	policy: MountPolicy,
 	effectiveTtl: number,
+	maxDownloadBytes: number,
 	service: ContentService,
 ): Promise<unknown> {
 	const parsed = parseRequestPath(request, mountName);
@@ -149,7 +175,16 @@ async function handleContent(
 			}
 			throw error;
 		}
-		return reject(reply, 404);
+		return sendPathDownload(
+			request,
+			reply,
+			mountName,
+			address.path,
+			policy,
+			effectiveTtl,
+			maxDownloadBytes,
+			service,
+		);
 	}
 
 	if (address.kind === "image") {
@@ -163,6 +198,31 @@ async function handleContent(
 	) {
 		return reject(reply, 404);
 	}
+	if (
+		(address.kind === "workbook" || address.kind === "document") &&
+		parsed.download
+	) {
+		try {
+			const stat = await service.stat(mountName, address.path);
+			if (stat.kind === "dir") return reject(reply, 404);
+		} catch (error) {
+			if (error instanceof ContentError) {
+				return sendContentProblem(reply, error);
+			}
+			throw error;
+		}
+		return sendPathDownload(
+			request,
+			reply,
+			mountName,
+			address.path,
+			policy,
+			effectiveTtl,
+			maxDownloadBytes,
+			service,
+		);
+	}
+
 	const cacheKind = address.kind === "document" ? "document" : "workbook";
 	let entry: CacheEntry;
 	try {
@@ -254,8 +314,17 @@ export function registerContentRoutes(
 						? requireGrant(keyStore, name, "read")
 						: anonymousRateLimit(scope, mount.rateLimit);
 				const routeOpts = { onRequest: guard };
+				const maxDownloadBytes = config.limits.maxDownloadBytes;
 				const handler = async (request: FastifyRequest, reply: FastifyReply) =>
-					handleContent(request, reply, name, policy, effectiveTtl, service);
+					handleContent(
+						request,
+						reply,
+						name,
+						policy,
+						effectiveTtl,
+						maxDownloadBytes,
+						service,
+					);
 				scope.get("/", routeOpts, handler);
 				scope.get("/*", routeOpts, handler);
 			},

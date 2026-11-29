@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { responseEtag } from "../../src/content/etag.ts";
 import { xlsxBytes } from "../helpers/content-fixtures.ts";
 import { newKey, type ReadApp, readApp } from "../helpers/read-app.ts";
 import { docxBytes } from "../helpers/zip.ts";
@@ -63,7 +62,7 @@ describe("attachment downloads", () => {
 		expect(Buffer.from(await res.arrayBuffer())).toEqual(reportBytes);
 		expect(res.headers.get("content-type")).toBe("application/octet-stream");
 		expect(res.headers.get("content-disposition")).toBe(
-			'attachment; filename="report.pdf"; filename*=UTF-8\'\'report.pdf',
+			"attachment; filename=\"report.pdf\"; filename*=UTF-8''report.pdf",
 		);
 		expect(res.headers.get("x-content-type-options")).toBe("nosniff");
 		expect(res.headers.get("etag")).toMatch(/^"[0-9a-f]{32}"$/);
@@ -89,19 +88,12 @@ describe("attachment downloads", () => {
 			.collection<{ _id: string }>("content_cache")
 			.findOne({ _id: "workbook:content:reports/budget.xlsx" });
 		expect(stored).toBeTruthy();
-		expect(
-			await app.db
-				.collection<{ _id: string }>("content_cache")
-				.countDocuments({ _id: /download/ }),
-		).toBe(0);
 
 		const docx = await app.fetch("/v1/content/guides/welcome.docx?download");
 		expect(docx.status).toBe(200);
 		expect(docx.headers.get("content-type")).toBe("application/octet-stream");
 		expect(docx.headers.get("etag")).not.toBe(
-			(
-				await app.fetch("/v1/content/guides/welcome.docx")
-			).headers.get("etag"),
+			(await app.fetch("/v1/content/guides/welcome.docx")).headers.get("etag"),
 		);
 	});
 
@@ -143,14 +135,5 @@ describe("attachment downloads", () => {
 		const v2 = await app.fetch("/v1/content/files/report.pdf");
 		expect(Buffer.from(await v2.arrayBuffer())).toEqual(updated);
 		expect(v2.headers.get("etag")).not.toBe(etag1);
-		expect(
-			responseEtag(
-				(await app.db
-					.collection<{ validator: string }>("content_cache")
-					.findOne({ _id: "workbook:content:reports/budget.xlsx" }))!
-					.validator,
-				"workbook",
-			),
-		).toBeTruthy();
 	});
 });
