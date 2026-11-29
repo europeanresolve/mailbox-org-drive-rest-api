@@ -36,9 +36,19 @@ mounts:
   forms:
     path: /Userstore/Example Service/forms
     mode: read-write
+    # No policy: this mount is not served at /v1/forms. Adding policy: anonymous
+    # or policy: apiKey serves every mirrored workbook (collection records).
   content:
     path: /Userstore/Example Service/content
     mode: read
+    # No policy means the mount is not served; apiKey mounts need grants <mount>:read.
+    policy: anonymous
+    # rateLimit:              # per client IP on anonymous mounts (defaults shown)
+    #   max: 120
+    #   windowSeconds: 60
+    # cors:                   # CORS option a: without origins, a browser Origin gets 403
+    #   origins:
+    #     - https://www.example.org
 
 # Mirror spreadsheets (required when any collection is defined). Use a dedicated
 # read-write mount; staff open `<collection>.xlsx` files there.
@@ -100,6 +110,25 @@ collections:
 
     # Largest request body in bytes (default 16384, at most 1048576).
     bodyLimit: 16384
+
+# Read-only content cache (defaults apply when omitted).
+# cache:
+#   ttlSeconds: 300
+#   # mounts:
+#   #   content:
+#   #     ttlSeconds: 600    # per-mount override
+
+# Parse and download limits (defaults apply when omitted).
+# limits:
+#   maxFileBytes: 10485760
+#   maxUncompressedBytes: 104857600
+#   maxCompressionRatio: 100
+#   maxDownloadBytes: 26214400
+
+# Extract .docx images to a read-write mount (omit to drop embedded images).
+# images:
+#   mount: assets
+#   # files land under <images mount>/<source mount>/<doc path>.images/
 
 # API keys for apiKey operations. Only the SHA-256 hash is stored here. Make a key
 # with `pnpm keygen` (in the image: `node dist/keygen.js`), give the printed key to
