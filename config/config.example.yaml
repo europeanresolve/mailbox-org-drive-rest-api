@@ -49,7 +49,6 @@ mounts:
     # cors:                   # CORS option a: without origins, a browser Origin gets 403
     #   origins:
     #     - https://www.example.org
-
 # Mirror spreadsheets (required when any collection is defined). Use a dedicated
 # read-write mount; staff open `<collection>.xlsx` files there.
 mirror:

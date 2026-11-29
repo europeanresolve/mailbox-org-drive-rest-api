@@ -619,7 +619,9 @@ describe("read-only content OpenAPI (04-10)", () => {
 		const schema =
 			refresh.requestBody.content["application/json"].schema.properties;
 		expect(Object.keys(schema).sort()).toEqual(["mount", "path"]);
-		expect(refresh.requestBody.content["application/json"].schema).toMatchObject({
+		expect(
+			refresh.requestBody.content["application/json"].schema,
+		).toMatchObject({
 			type: "object",
 			additionalProperties: false,
 			required: ["mount", "path"],

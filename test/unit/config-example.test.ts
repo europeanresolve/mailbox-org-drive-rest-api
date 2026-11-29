@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { configWarnings } from "../../src/config/load.ts";
-import { DEFAULT_LIMITS, DEFAULT_TTL_SECONDS } from "../../src/config/schema.ts";
-import { loadConfig } from "../../src/config/load.ts";
+import { configWarnings, loadConfig } from "../../src/config/load.ts";
+import {
+	DEFAULT_LIMITS,
+	DEFAULT_TTL_SECONDS,
+} from "../../src/config/schema.ts";
 import { findResidue } from "../helpers/synthetic-residue.ts";
 
 const EXAMPLE = "config/config.example.yaml";
@@ -86,5 +88,4 @@ describe("config/config.example.yaml", () => {
 		expect(config.limits).toEqual(DEFAULT_LIMITS);
 		expect(configWarnings(config)).toEqual([]);
 	});
-
 });

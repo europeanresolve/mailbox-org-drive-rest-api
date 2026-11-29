@@ -153,9 +153,7 @@ describe("read content log canary (04-10)", () => {
 			}),
 		).toMatchObject({ status: 304 });
 
-		const image = await app.fetch(
-			`${base}/${CANARY}.docx/images/1.png`,
-		);
+		const image = await app.fetch(`${base}/${CANARY}.docx/images/1.png`);
 		expect(image.status).toBe(200);
 		expect(image.headers.get("content-type")).toMatch(/^image\//);
 		const imageEtag = image.headers.get("etag");
@@ -165,9 +163,7 @@ describe("read content log canary (04-10)", () => {
 			}),
 		).toMatchObject({ status: 304 });
 
-		const download = await app.fetch(
-			`${base}/${CANARY}.txt?download`,
-		);
+		const download = await app.fetch(`${base}/${CANARY}.txt?download`);
 		expect(download.status).toBe(200);
 		expect(download.headers.get("content-type")).toBe(
 			"application/octet-stream",

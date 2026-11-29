@@ -448,7 +448,6 @@ const MIRROR_STATUS_FIELDS: Json = {
 	externalChanges: { type: "integer" },
 };
 
-
 const CONTENT_ETAG: Json = {
 	ETag: {
 		description: "Strong entity tag for the cached representation.",
@@ -572,17 +571,13 @@ const CONTENT_PATH_PARAM: Json = {
 };
 
 const CONTENT_JSON_200: Json = {
-	description: "Listing, workbook, sheet, document JSON, or binary when requested.",
+	description:
+		"Listing, workbook, sheet, document JSON, or binary when requested.",
 	headers: CONTENT_ETAG,
 	content: {
 		[JSON_TYPE]: {
 			schema: {
-				oneOf: [
-					ref("Listing"),
-					ref("Workbook"),
-					ref("Sheet"),
-					ref("Document"),
-				],
+				oneOf: [ref("Listing"), ref("Workbook"), ref("Sheet"), ref("Document")],
 			},
 		},
 		"application/octet-stream": {
@@ -637,9 +632,7 @@ function contentMountGet(
 	if (withPath) parameters.unshift(CONTENT_PATH_PARAM);
 	return {
 		tags: ["content", mountName],
-		operationId: withPath
-			? `${mountName}.readPath`
-			: `${mountName}.readRoot`,
+		operationId: withPath ? `${mountName}.readPath` : `${mountName}.readRoot`,
 		summary: withPath
 			? `Read a file or folder under mount ${mountName}`
 			: `List the mount root of ${mountName}`,
@@ -715,12 +708,7 @@ export function cacheRefreshPaths(): Json {
 										status: { type: "string", enum: ["refreshed"] },
 										kind: {
 											type: "string",
-											enum: [
-												"listing",
-												"workbook",
-												"sheet",
-												"document",
-											],
+											enum: ["listing", "workbook", "sheet", "document"],
 										},
 										etag: { type: ["string", "null"] },
 									},

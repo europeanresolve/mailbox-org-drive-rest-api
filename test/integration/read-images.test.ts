@@ -254,7 +254,10 @@ describe("read-only images without config", () => {
 		expect(body.markdown).toContain("Logo");
 		expect(body.markdown).not.toContain("/images/");
 		expect(
-			await fetchMirror(app.folders.assets ?? "", "content/guides/welcome.docx.images"),
+			await fetchMirror(
+				app.folders.assets ?? "",
+				"content/guides/welcome.docx.images",
+			),
 		).toBeNull();
 	});
 });
