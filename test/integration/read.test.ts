@@ -140,7 +140,6 @@ describe("read-only content tracer", () => {
 		for (const path of [
 			"/v1/content/reports/missing.xlsx",
 			"/v1/forms/anything.xlsx",
-			"/v1/private/reports/budget.xlsx",
 			"/v1/content/notes.txt",
 			"/v1/content/reports%2Fbudget.xlsx",
 		]) {
@@ -226,6 +225,121 @@ describe("read-only content tracer", () => {
 	it("does not log paths or cell values", () => {
 		const text = app.logs.lines().join("\n");
 		expect(text).not.toMatch(LOG_DENY);
+	});
+});
+
+
+describe("apiKey content mounts", () => {
+	let app: ReadApp;
+	const websiteKey = "mdra_test-site-key-0000000000000000000000";
+	const wrongKey = "mdra_wrong-key-000000000000000000000000";
+
+	beforeAll(async () => {
+		app = await readApp({
+			mounts: defaultMounts,
+			keys: [
+				{ name: "site", key: websiteKey, grants: ["content:read"] },
+				{ name: "private", key: wrongKey, grants: ["private:read"] },
+			],
+		});
+		await app.put("private", "reports/budget.xlsx", await xlsxBytes([
+			{
+				name: "Summary",
+				rows: [
+					["name", "amount"],
+					["Rent", 1],
+				],
+			},
+		]));
+	});
+
+	afterAll(async () => {
+		await app.close();
+	});
+
+	it("requires a bearer token on apiKey mounts", async () => {
+		const res = await app.fetch("/v1/private/reports/budget.xlsx");
+		expect(res.status).toBe(401);
+		expect(res.headers.get("content-type")).toMatch(/problem\+json/);
+		expect(res.headers.get("www-authenticate")).toMatch(/Bearer/i);
+	});
+
+	it("rejects a key without the mount read grant", async () => {
+		const res = await app.fetch("/v1/private/reports/budget.xlsx", {
+			headers: { Authorization: `Bearer ${websiteKey}` },
+		});
+		expect(res.status).toBe(403);
+	});
+
+	it("serves private mounts with private Cache-Control and no rate limit", async () => {
+		const res = await app.fetch("/v1/private/reports/budget.xlsx", {
+			headers: { Authorization: `Bearer ${wrongKey}` },
+		});
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toBe("private, no-cache");
+		expect(res.headers.get("x-ratelimit-limit")).toBeNull();
+	});
+
+	it("answers 304 on apiKey mounts when If-None-Match matches", async () => {
+		const first = await app.fetch("/v1/private/reports/budget.xlsx", {
+			headers: { Authorization: `Bearer ${wrongKey}` },
+		});
+		const etag = first.headers.get("etag");
+		expect(etag).toBeTruthy();
+		const res = await app.fetch("/v1/private/reports/budget.xlsx", {
+			headers: {
+				Authorization: `Bearer ${wrongKey}`,
+				"If-None-Match": etag ?? "",
+			},
+		});
+		expect(res.status).toBe(304);
+		expect(await res.text()).toBe("");
+	});
+
+	it("requires auth for conditional requests", async () => {
+		const first = await app.fetch("/v1/private/reports/budget.xlsx", {
+			headers: { Authorization: `Bearer ${wrongKey}` },
+		});
+		const etag = first.headers.get("etag");
+		const res = await app.fetch("/v1/private/reports/budget.xlsx", {
+			headers: { "If-None-Match": etag ?? "" },
+		});
+		expect(res.status).toBe(401);
+	});
+});
+
+describe("anonymous If-None-Match variants", () => {
+	let app: ReadApp;
+
+	beforeAll(async () => {
+		app = await readApp({ mounts: defaultMounts });
+		await app.put("content", "reports/budget.xlsx", await xlsxBytes([
+			{
+				name: "Summary",
+				rows: [
+					["name", "amount"],
+					["Rent", 1],
+				],
+			},
+		]));
+	});
+
+	afterAll(async () => {
+		await app.close();
+	});
+
+	it("accepts weak and list If-None-Match", async () => {
+		const first = await app.fetch("/v1/content/reports/budget.xlsx");
+		const etag = first.headers.get("etag");
+		expect(etag).toBeTruthy();
+		const weak = await app.fetch("/v1/content/reports/budget.xlsx", {
+			headers: { "If-None-Match": `W/${etag}` },
+		});
+		expect(weak.status).toBe(304);
+		const list = await app.fetch("/v1/content/reports/budget.xlsx", {
+			headers: { "If-None-Match": `"nope", ${etag}` },
+		});
+		expect(list.status).toBe(304);
 	});
 });
 
