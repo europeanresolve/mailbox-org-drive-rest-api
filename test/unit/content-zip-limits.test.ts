@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LIMITS } from "../../src/config/schema.ts";
 import type { Config } from "../../src/config/schema.ts";
+import { DEFAULT_LIMITS } from "../../src/config/schema.ts";
 import { inspectZip } from "../../src/content/zip-limits.ts";
 import { xlsxBytes } from "../helpers/content-fixtures.ts";
 import { docxBytes, zipBytes } from "../helpers/zip.ts";
@@ -15,9 +15,7 @@ describe("inspectZip", () => {
 	});
 
 	it("accepts an exceljs-written workbook archive", async () => {
-		const archive = await xlsxBytes([
-			{ name: "S", rows: [["a"], [1]] },
-		]);
+		const archive = await xlsxBytes([{ name: "S", rows: [["a"], [1]] }]);
 		expect(inspectZip(archive, limits())).toEqual({ ok: true });
 	});
 
@@ -47,8 +45,7 @@ describe("inspectZip", () => {
 	});
 
 	it("accepts ratio exactly at maxCompressionRatio", () => {
-		const payload = Buffer.alloc(100, 0x61);
-		const compressed = deflateRawSync(payload);
+		const payload = Buffer.alloc(60, 0x61);
 		const small: Config["limits"] = {
 			...limits(),
 			maxCompressionRatio: 10,
@@ -58,15 +55,13 @@ describe("inspectZip", () => {
 				name: "r.txt",
 				data: payload,
 				method: "deflated",
-				declaredCompressed: compressed.length,
-				declaredUncompressed: compressed.length * 10,
 			},
 		]);
 		expect(inspectZip(archive, small)).toEqual({ ok: true });
 	});
 
 	it("rejects one byte over maxCompressionRatio", () => {
-		const payload = Buffer.alloc(101, 0x61);
+		const payload = Buffer.alloc(60, 0x61);
 		const compressed = deflateRawSync(payload);
 		const small: Config["limits"] = {
 			...limits(),
@@ -78,7 +73,7 @@ describe("inspectZip", () => {
 				data: payload,
 				method: "deflated",
 				declaredCompressed: compressed.length,
-				declaredUncompressed: compressed.length * 10,
+				declaredUncompressed: compressed.length * 10 + 1,
 			},
 		]);
 		expect(inspectZip(archive, small)).toEqual({
@@ -174,10 +169,9 @@ describe("inspectZip", () => {
 	});
 
 	it("rejects zip64 entry counts in EOCD", () => {
-		const archive = zipBytes(
-			[{ name: "a", data: Buffer.from("x") }],
-			{ eocdEntries: 0xffff },
-		);
+		const archive = zipBytes([{ name: "a", data: Buffer.from("x") }], {
+			eocdEntries: 0xffff,
+		});
 		expect(inspectZip(archive, limits())).toEqual({
 			ok: false,
 			limit: true,

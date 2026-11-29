@@ -47,8 +47,7 @@ export function zipBytes(
 		const crc = crc32(uncompressed) >>> 0;
 		const compressed =
 			methodCode === 8 ? deflateRawSync(uncompressed) : uncompressed;
-		const declaredCompressed =
-			entry.declaredCompressed ?? compressed.length;
+		const declaredCompressed = entry.declaredCompressed ?? compressed.length;
 		const declaredUncompressed =
 			entry.declaredUncompressed ?? uncompressed.length;
 		const localOffset = entry.localHeaderOffset ?? offset;
