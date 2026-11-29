@@ -12,6 +12,7 @@ import type {
 	CollectionOperation,
 	CollectionPolicy,
 	Config,
+	MountPolicy,
 } from "../config/schema.ts";
 
 type Json = Record<string, unknown>;
@@ -447,6 +448,301 @@ const MIRROR_STATUS_FIELDS: Json = {
 	externalChanges: { type: "integer" },
 };
 
+
+const CONTENT_ETAG: Json = {
+	ETag: {
+		description: "Strong entity tag for the cached representation.",
+		schema: { type: "string" },
+	},
+};
+
+const LISTING_ITEM: Json = {
+	type: "object",
+	additionalProperties: false,
+	required: ["name", "type", "extension", "size", "etag"],
+	properties: {
+		name: { type: "string" },
+		type: { type: "string", enum: ["file", "folder"] },
+		extension: { type: ["string", "null"] },
+		size: { type: "integer" },
+		etag: { type: ["string", "null"] },
+		sheets: {
+			type: "array",
+			items: {
+				type: "object",
+				required: ["name", "rowCount"],
+				properties: {
+					name: { type: "string" },
+					rowCount: { type: "integer" },
+				},
+			},
+		},
+		error: { type: "string" },
+	},
+};
+
+const CONTENT_SHEET_ITEM: Json = {
+	type: "object",
+	required: ["name", "rowCount", "items"],
+	properties: {
+		name: { type: "string" },
+		rowCount: { type: "integer" },
+		items: { type: "array", items: { type: "object" } },
+		error: { type: "string" },
+	},
+};
+
+const CONTENT_COMPONENT_SCHEMAS: Json = {
+	Listing: {
+		type: "object",
+		additionalProperties: false,
+		required: ["items", "nextCursor"],
+		properties: {
+			items: { type: "array", items: LISTING_ITEM },
+			nextCursor: { type: ["string", "null"] },
+		},
+	},
+	Workbook: {
+		type: "object",
+		additionalProperties: false,
+		required: ["items", "nextCursor"],
+		properties: {
+			items: { type: "array", items: CONTENT_SHEET_ITEM },
+			nextCursor: { type: "null" },
+		},
+	},
+	Sheet: {
+		type: "object",
+		additionalProperties: false,
+		required: ["name", "rowCount", "items", "nextCursor"],
+		properties: {
+			name: { type: "string" },
+			rowCount: { type: "integer" },
+			items: { type: "array", items: { type: "object" } },
+			nextCursor: { type: "null" },
+		},
+	},
+	Document: {
+		type: "object",
+		additionalProperties: false,
+		required: ["name", "markdown"],
+		properties: {
+			name: { type: "string" },
+			markdown: { type: "string" },
+		},
+	},
+	ContentFailure: {
+		type: "object",
+		additionalProperties: false,
+		required: ["items", "nextCursor"],
+		properties: {
+			items: {
+				type: "array",
+				items: {
+					type: "object",
+					required: ["name", "error"],
+					properties: {
+						name: { type: "string" },
+						error: { type: "string" },
+					},
+				},
+			},
+			nextCursor: { type: "null" },
+		},
+	},
+};
+
+const DOWNLOAD_QUERY: Json = {
+	name: "download",
+	in: "query",
+	required: false,
+	description:
+		"When present, return the raw file bytes as application/octet-stream instead of JSON.",
+	schema: { type: "boolean" },
+};
+
+const CONTENT_PATH_PARAM: Json = {
+	name: "path",
+	in: "path",
+	required: true,
+	description:
+		"Relative path under the mount; may contain `/`. A trailing `/` lists a folder. " +
+		"Suffix `.xlsx/{sheet}` selects one sheet; `.docx/images/{n}.{ext}` selects one embedded image.",
+	schema: { type: "string" },
+};
+
+const CONTENT_JSON_200: Json = {
+	description: "Listing, workbook, sheet, document JSON, or binary when requested.",
+	headers: CONTENT_ETAG,
+	content: {
+		[JSON_TYPE]: {
+			schema: {
+				oneOf: [
+					ref("Listing"),
+					ref("Workbook"),
+					ref("Sheet"),
+					ref("Document"),
+				],
+			},
+		},
+		"application/octet-stream": {
+			schema: { type: "string", format: "binary" },
+		},
+		"image/*": {
+			schema: { type: "string", format: "binary" },
+		},
+	},
+};
+
+function contentReadResponses(
+	policy: MountPolicy,
+	corsAllowList: boolean,
+): Record<string, Json> {
+	const responses: Record<string, Json> = {
+		"200": CONTENT_JSON_200,
+		"304": { description: "Not modified." },
+		"404": problemResponse(404, "No such path."),
+		"500": {
+			description: "The file failed to parse.",
+			content: { [JSON_TYPE]: { schema: ref("ContentFailure") } },
+		},
+		"502": problemResponse(502),
+		"503": problemResponse(503),
+	};
+	if (policy === "anonymous") {
+		responses["429"] = problemResponse(429);
+		if (corsAllowList) {
+			responses["403"] = problemResponse(
+				403,
+				"The Origin is not on the mount's allow-list.",
+			);
+		}
+	} else {
+		responses["401"] = problemResponse(401);
+		responses["403"] = problemResponse(
+			403,
+			"The API key lacks the `<mount>:read` grant.",
+		);
+	}
+	return responses;
+}
+
+function contentMountGet(
+	mountName: string,
+	policy: MountPolicy,
+	corsAllowList: boolean,
+	withPath: boolean,
+): Json {
+	const parameters: Json[] = [DOWNLOAD_QUERY];
+	if (withPath) parameters.unshift(CONTENT_PATH_PARAM);
+	return {
+		tags: ["content", mountName],
+		operationId: withPath
+			? `${mountName}.readPath`
+			: `${mountName}.readRoot`,
+		summary: withPath
+			? `Read a file or folder under mount ${mountName}`
+			: `List the mount root of ${mountName}`,
+		security: policy === "anonymous" ? [] : [{ bearerAuth: [] }],
+		parameters,
+		responses: contentReadResponses(policy, corsAllowList),
+	};
+}
+
+function servedMounts(config: Config): [string, Config["mounts"][string]][] {
+	return Object.entries(config.mounts).filter(
+		([, mount]) => mount.policy !== undefined,
+	);
+}
+
+export function contentPaths(config: Config): Json {
+	const paths: Json = {};
+	for (const [name, mount] of servedMounts(config)) {
+		const policy = mount.policy;
+		if (policy === undefined) continue;
+		const corsAllowList = (mount.cors?.origins?.length ?? 0) > 0;
+		paths[`/v1/${name}/`] = {
+			get: contentMountGet(name, policy, corsAllowList, false),
+		};
+		paths[`/v1/${name}/{path}`] = {
+			get: contentMountGet(name, policy, corsAllowList, true),
+		};
+	}
+	return paths;
+}
+
+export function cacheRefreshPaths(): Json {
+	return {
+		"/cache/refresh": {
+			post: {
+				tags: ["operations"],
+				operationId: "cache.refresh",
+				summary: "Force-refresh a cached listing, workbook, sheet or document",
+				security: [{ bearerAuth: [] }],
+				requestBody: {
+					required: true,
+					content: {
+						[JSON_TYPE]: {
+							schema: {
+								type: "object",
+								additionalProperties: false,
+								required: ["mount", "path"],
+								properties: {
+									mount: {
+										type: "string",
+										description: "Served mount name.",
+									},
+									path: {
+										type: "string",
+										description:
+											"Path under the mount; see content GET for address shapes.",
+									},
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": {
+						description: "The entry was refreshed.",
+						content: {
+							[JSON_TYPE]: {
+								schema: {
+									type: "object",
+									additionalProperties: false,
+									required: ["status", "kind", "etag"],
+									properties: {
+										status: { type: "string", enum: ["refreshed"] },
+										kind: {
+											type: "string",
+											enum: [
+												"listing",
+												"workbook",
+												"sheet",
+												"document",
+											],
+										},
+										etag: { type: ["string", "null"] },
+									},
+								},
+							},
+						},
+					},
+					"400": problemResponse(400),
+					"401": problemResponse(401),
+					"403": problemResponse(403),
+					"404": problemResponse(404, "Unknown or unserved mount."),
+					"500": {
+						description: "The file failed to parse.",
+						content: { [JSON_TYPE]: { schema: ref("ContentFailure") } },
+					},
+					"503": problemResponse(503),
+				},
+			},
+		},
+	};
+}
+
 function mirrorPaths(): Json {
 	return {
 		"/mirror/status": {
@@ -581,6 +877,11 @@ export function registerDocs(
 	for (const [name, collection] of Object.entries(config.collections)) {
 		Object.assign(schemas, collectionSchemas(name, collection));
 		Object.assign(paths, collectionPaths(name, collection));
+	}
+	if (servedMounts(config).length > 0) {
+		Object.assign(schemas, CONTENT_COMPONENT_SCHEMAS);
+		Object.assign(paths, contentPaths(config));
+		Object.assign(paths, cacheRefreshPaths());
 	}
 	if (config.mirror !== undefined) {
 		schemas.MirrorStatus = {
