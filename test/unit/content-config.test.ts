@@ -404,7 +404,7 @@ describe("config exposure warnings (04-03)", () => {
 			"mount.ANONYMOUS_IMAGES",
 			"mount.ANONYMOUS_MIRROR",
 		]);
-		expect(JSON.stringify(warnings)).not.toMatch(/\/forms/);
+		expect(JSON.stringify(warnings)).not.toMatch(/Userstore/);
 	});
 
 	it("returns no warnings when policies are apiKey or unset", () => {
@@ -421,4 +421,3 @@ describe("config exposure warnings (04-03)", () => {
 		).toEqual([]);
 	});
 });
-

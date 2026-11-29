@@ -569,6 +569,33 @@ function deepFreeze<T>(value: T): T {
 	return value;
 }
 
+export function configWarnings(
+	config: Config,
+): ReadonlyArray<{ readonly code: string; readonly at: string }> {
+	const warnings: { code: string; at: string }[] = [];
+	if (config.mirror !== undefined) {
+		const name = config.mirror.mount;
+		const mount = config.mounts[name];
+		if (mount?.policy === "anonymous") {
+			warnings.push({
+				code: "mount.ANONYMOUS_MIRROR",
+				at: `/mounts/${name}/policy`,
+			});
+		}
+	}
+	if (config.images !== undefined) {
+		const name = config.images.mount;
+		const mount = config.mounts[name];
+		if (mount?.policy === "anonymous") {
+			warnings.push({
+				code: "mount.ANONYMOUS_IMAGES",
+				at: `/mounts/${name}/policy`,
+			});
+		}
+	}
+	return warnings;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 	const path = env.CONFIG_FILE ?? DEFAULT_CONFIG_FILE;
 

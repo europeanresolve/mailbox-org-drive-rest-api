@@ -4,7 +4,7 @@ import { buildApp } from "./app.ts";
 import { ConfigKeyStore } from "./auth/api-keys.ts";
 import { ensureIndexes, scheduleIndexSetup } from "./collections/indexes.ts";
 import { RecordStore } from "./collections/store.ts";
-import { ConfigError, loadConfig } from "./config/load.ts";
+import { ConfigError, configWarnings, loadConfig } from "./config/load.ts";
 import { ContentCacheStore } from "./content/cache-store.ts";
 import { ContentService } from "./content/service.ts";
 import { createMongo } from "./db/mongo.ts";
@@ -163,6 +163,12 @@ export async function start(
 		}
 
 		// Names and modes only: real Drive paths never reach a log (D-19).
+		for (const warning of configWarnings(config)) {
+			app.log.warn(
+				{ code: warning.code, at: warning.at },
+				"configuration warning",
+			);
+		}
 		app.log.info(
 			{
 				port: config.server.port,
