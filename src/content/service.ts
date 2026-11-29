@@ -10,10 +10,7 @@ import {
 } from "./cache-store.ts";
 import { CONTENT_FORMAT_VERSION, parseContent } from "./parse.ts";
 import { SingleFlight } from "./single-flight.ts";
-import {
-	driveUnreachableForStale,
-	storageUnreachableForStale,
-} from "./unreachable.ts";
+import { storageUnreachableForStale } from "./unreachable.ts";
 
 export type ContentErrorKind = "not-found" | "unavailable" | "upstream";
 
@@ -91,11 +88,7 @@ export class ContentService {
 		) {
 			return existing;
 		}
-		if (
-			!force &&
-			driveUnreachableForStale(this.#driveState) &&
-			existing !== null
-		) {
+		if (!force && this.#driveState() === "unavailable" && existing !== null) {
 			return existing;
 		}
 		return this.#refreshFlight.run(id, () =>
