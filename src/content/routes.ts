@@ -45,7 +45,6 @@ function parseRequestPath(
 	return { segments, trailingSlash, download };
 }
 
-
 function cachedJson(
 	request: FastifyRequest,
 	reply: FastifyReply,
@@ -146,14 +145,7 @@ export function registerContentRoutes(
 						: anonymousRateLimit(scope, mount.rateLimit);
 				const routeOpts = { onRequest: guard };
 				const handler = async (request: FastifyRequest, reply: FastifyReply) =>
-					handleContent(
-						request,
-						reply,
-						name,
-						policy,
-						effectiveTtl,
-						service,
-					);
+					handleContent(request, reply, name, policy, effectiveTtl, service);
 				scope.get("/", routeOpts, handler);
 				scope.get("/*", routeOpts, handler);
 			},

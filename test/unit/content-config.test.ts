@@ -15,8 +15,7 @@ import {
 } from "../../src/config/schema.ts";
 
 const ENV = { WEBDAV_APP_PASSWORD: "x" };
-const HASH =
-	"a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3";
+const HASH = "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3";
 
 function has(issues: readonly ConfigIssue[], code: string, at: string) {
 	return issues.some((issue) => issue.code === code && issue.at === at);
@@ -153,7 +152,7 @@ mounts:
 					webdav: {
 						url: "https://dav.example.invalid/",
 						username: "user@example.invalid",
-						password: "${WEBDAV_APP_PASSWORD}",
+						password: "x",
 					},
 				},
 				mounts: {

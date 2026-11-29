@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { xlsxBytes } from "../helpers/content-fixtures.ts";
-import { type ReadApp, newKey, readApp } from "../helpers/read-app.ts";
+import { newKey, type ReadApp, readApp } from "../helpers/read-app.ts";
 
 const LOG_DENY = /reports|budget|broken|Rent/i;
 
@@ -228,7 +228,6 @@ describe("read-only content tracer", () => {
 	});
 });
 
-
 describe("apiKey content mounts", () => {
 	let app: ReadApp;
 	let websiteKey = "";
@@ -244,15 +243,19 @@ describe("apiKey content mounts", () => {
 				{ name: "private", key: privateKey, grants: ["private:read"] },
 			],
 		});
-		await app.put("private", "reports/budget.xlsx", await xlsxBytes([
-			{
-				name: "Summary",
-				rows: [
-					["name", "amount"],
-					["Rent", 1],
-				],
-			},
-		]));
+		await app.put(
+			"private",
+			"reports/budget.xlsx",
+			await xlsxBytes([
+				{
+					name: "Summary",
+					rows: [
+						["name", "amount"],
+						["Rent", 1],
+					],
+				},
+			]),
+		);
 	});
 
 	afterAll(async () => {
@@ -315,15 +318,19 @@ describe("anonymous If-None-Match variants", () => {
 
 	beforeAll(async () => {
 		app = await readApp({ mounts: defaultMounts });
-		await app.put("content", "reports/budget.xlsx", await xlsxBytes([
-			{
-				name: "Summary",
-				rows: [
-					["name", "amount"],
-					["Rent", 1],
-				],
-			},
-		]));
+		await app.put(
+			"content",
+			"reports/budget.xlsx",
+			await xlsxBytes([
+				{
+					name: "Summary",
+					rows: [
+						["name", "amount"],
+						["Rent", 1],
+					],
+				},
+			]),
+		);
 	});
 
 	afterAll(async () => {

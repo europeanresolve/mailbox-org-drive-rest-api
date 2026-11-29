@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { cacheControl, ifNoneMatch, responseEtag } from "../../src/content/etag.ts";
+import {
+	cacheControl,
+	ifNoneMatch,
+	responseEtag,
+} from "../../src/content/etag.ts";
 
 describe("content etag helpers", () => {
 	it("returns a stable quoted 32-hex strong tag", () => {
