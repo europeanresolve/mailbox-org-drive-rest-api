@@ -9,7 +9,14 @@ export type ZipMethod = "stored" | "deflated";
 export type ZipEntryInput = {
 	name: string;
 	data: Buffer;
-	method?: ZipMethod;
+	method?: ZipMethod | number;
+	declaredCompressed?: number;
+	declaredUncompressed?: number;
+	localHeaderOffset?: number;
+};
+
+export type ZipBytesOptions = {
+	eocdEntries?: number;
 };
 
 function writeUInt16LE(buf: Buffer, off: number, value: number): void {
@@ -20,18 +27,31 @@ function writeUInt32LE(buf: Buffer, off: number, value: number): void {
 	buf.writeUInt32LE(value, off);
 }
 
-export function zipBytes(entries: ZipEntryInput[]): Buffer {
+export function zipBytes(
+	entries: ZipEntryInput[],
+	options: ZipBytesOptions = {},
+): Buffer {
 	const chunks: Buffer[] = [];
 	const central: Buffer[] = [];
 	let offset = 0;
 
 	for (const entry of entries) {
 		const name = Buffer.from(entry.name, "utf8");
-		const methodCode = entry.method === "deflated" ? 8 : 0;
+		const methodCode =
+			entry.method === "deflated"
+				? 8
+				: entry.method === "stored" || entry.method === undefined
+					? 0
+					: entry.method;
 		const uncompressed = entry.data;
 		const crc = crc32(uncompressed) >>> 0;
 		const compressed =
 			methodCode === 8 ? deflateRawSync(uncompressed) : uncompressed;
+		const declaredCompressed =
+			entry.declaredCompressed ?? compressed.length;
+		const declaredUncompressed =
+			entry.declaredUncompressed ?? uncompressed.length;
+		const localOffset = entry.localHeaderOffset ?? offset;
 
 		const local = Buffer.alloc(30);
 		writeUInt32LE(local, 0, LOCAL_SIG);
@@ -40,8 +60,8 @@ export function zipBytes(entries: ZipEntryInput[]): Buffer {
 		writeUInt16LE(local, 8, methodCode);
 		writeUInt32LE(local, 10, 0);
 		writeUInt32LE(local, 14, crc);
-		writeUInt32LE(local, 18, compressed.length);
-		writeUInt32LE(local, 22, uncompressed.length);
+		writeUInt32LE(local, 18, declaredCompressed);
+		writeUInt32LE(local, 22, declaredUncompressed);
 		writeUInt16LE(local, 26, name.length);
 		writeUInt16LE(local, 28, 0);
 
@@ -55,15 +75,15 @@ export function zipBytes(entries: ZipEntryInput[]): Buffer {
 		writeUInt16LE(centralHdr, 10, methodCode);
 		writeUInt32LE(centralHdr, 12, 0);
 		writeUInt32LE(centralHdr, 16, crc);
-		writeUInt32LE(centralHdr, 20, compressed.length);
-		writeUInt32LE(centralHdr, 24, uncompressed.length);
+		writeUInt32LE(centralHdr, 20, declaredCompressed);
+		writeUInt32LE(centralHdr, 24, declaredUncompressed);
 		writeUInt16LE(centralHdr, 28, name.length);
 		writeUInt16LE(centralHdr, 30, 0);
 		writeUInt16LE(centralHdr, 32, 0);
 		writeUInt16LE(centralHdr, 34, 0);
 		writeUInt16LE(centralHdr, 36, 0);
 		writeUInt32LE(centralHdr, 38, 0);
-		writeUInt32LE(centralHdr, 42, offset);
+		writeUInt32LE(centralHdr, 42, localOffset);
 
 		central.push(centralHdr, name);
 		offset += local.length + name.length + compressed.length;
@@ -74,8 +94,9 @@ export function zipBytes(entries: ZipEntryInput[]): Buffer {
 	writeUInt32LE(eocd, 0, EOCD_SIG);
 	writeUInt16LE(eocd, 4, 0);
 	writeUInt16LE(eocd, 6, 0);
-	writeUInt16LE(eocd, 8, entries.length);
-	writeUInt16LE(eocd, 10, entries.length);
+	const entryCount = options.eocdEntries ?? entries.length;
+	writeUInt16LE(eocd, 8, entryCount);
+	writeUInt16LE(eocd, 10, entryCount);
 	writeUInt32LE(eocd, 12, centralBytes.length);
 	writeUInt32LE(eocd, 16, offset);
 	writeUInt16LE(eocd, 20, 0);
