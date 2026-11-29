@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: 04
 current_phase_name: Read-only Content
-status: ready
-stopped_at: Completed 04-08-PLAN.md
-last_updated: "2026-11-29T20:35:42.832Z"
+status: verifying
+stopped_at: Completed 04-10-PLAN.md
+last_updated: "2026-11-29T20:43:37.096Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 04 execution started
-state_head: b17795ae4600f6dd9f7e0bc76a35891fe8b73e11
+state_head: 81eb6cf7b17098a57b03062fd1814124de12795d
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 38
-  completed_plans: 37
+  completed_plans: 38
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 
 Phase: 04 (Read-only Content) — EXECUTING
 Plan: 10 of 10
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-29 — Completed 04-08 (zip and size limits)
 
 Progress: [███████░░░] 70%
@@ -90,6 +90,8 @@ Progress: [███████░░░] 70%
 | Phase 04-read-only-content P05 | 65min | 2 tasks | 7 files |
 | Phase 04-read-only-content P06 | 65min | 3 tasks | 10 files |
 | Phase 04-read-only-content P08 | 55min | 2 tasks | 8 files |
+| Phase 04-read-only-content P09 | 25 | 2 tasks | 10 files |
+| Phase 04-read-only-content P10 | 28min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -153,6 +155,8 @@ Recent decisions affecting current work:
 - [Phase 04-read-only-content]: mammoth 1.13.0 publishes w:vanish hidden runs in markdown output
 - [Phase 04-read-only-content]: Non-limit zip verdicts fall through to parsers for corrupt-file messages
 - [Phase 04-read-only-content]: BSON cap on parseContent via MAX_CACHE_PAYLOAD_BYTES with test-only override
+- [Phase 04]: Image access reuses document mount policy; images mount is storage-only
+- [Phase 04]: OpenAPI uses shared contentMountGet; CORS 403 only when cors.origins is set
 
 ### Pending Todos
 
@@ -176,6 +180,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T20:12:00.000Z
-Stopped at: Completed 04-08-PLAN.md
+Last session: 2026-11-29T20:43:34.849Z
+Stopped at: Completed 04-10-PLAN.md
 Resume file: None
