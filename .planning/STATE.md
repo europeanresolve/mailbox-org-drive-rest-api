@@ -4,11 +4,11 @@ milestone: v1.0
 current_phase: 04
 current_phase_name: Read-only Content
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-11-29T17:37:28.960Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-11-29T17:37:29.601Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 04 execution started
-state_head: 8838cc92dc336dbd1589acdc48cc40aabbe8229b
+state_head: c1caad90e17e7bd619af282069dc9abf3e469349
 progress:
   total_phases: 4
   completed_phases: 2
@@ -139,6 +139,7 @@ Recent decisions affecting current work:
 - [Phase 03]: ArrayField.position indexes the last main column before an array property
 - [Phase 03]: contentHash hashes model JSON with MIRROR_FORMAT_VERSION, not xlsx bytes
 - [Phase 04]: 04-01: config keys A, per-mount cors, buffered MountView.read downloads
+- [Phase 04-read-only-content]: Mount apiKey grants accept only read plus cache:refresh operator grant
 
 ### Pending Todos
 
@@ -162,6 +163,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T17:29:55.318Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-11-29T17:37:29.460Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None

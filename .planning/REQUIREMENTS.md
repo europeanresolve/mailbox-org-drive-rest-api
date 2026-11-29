@@ -75,7 +75,7 @@ Milestone **v1.0**: Foundation + Collections (website forms, shipped first) + Re
 - [ ] **READ-08**: Concurrent requests for an expired entry trigger one Drive refresh, not many (single-flight)
 - [x] **READ-09**: Read endpoints return `ETag` and `Cache-Control` and answer conditional requests with `304`
 - [ ] **READ-10**: Untrusted `.xlsx`/`.docx` are rejected before parsing when over a size or compression-ratio limit
-- [ ] **READ-11**: Operator (apiKey) can force a cache refresh for a sheet or document
+- [x] **READ-11**: Operator (apiKey) can force a cache refresh for a sheet or document
 
 ## v2 Requirements
 
@@ -184,7 +184,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | READ-08 | Phase 4 | Pending |
 | READ-09 | Phase 4 | Complete |
 | READ-10 | Phase 4 | Pending |
-| READ-11 | Phase 4 | Pending |
+| READ-11 | Phase 4 | Complete |
 
 **Coverage:**
 - v1 requirements: 49 total
