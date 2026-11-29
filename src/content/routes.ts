@@ -83,9 +83,12 @@ async function handleContent(
 		parsed.download,
 	);
 	if (address === null) return reject(reply, 404);
+	if (address.kind !== "workbook" && address.kind !== "sheet") {
+		return reject(reply, 404);
+	}
 	let entry: CacheEntry;
 	try {
-		entry = await service.get(mountName, address.path, address.kind);
+		entry = await service.get(mountName, address.path, "workbook");
 	} catch (error) {
 		if (error instanceof ContentError) {
 			if (error.kind === "not-found") return reject(reply, 404);
@@ -101,14 +104,45 @@ async function handleContent(
 			.type("application/json")
 			.send(entry.payload);
 	}
+	if (address.kind === "workbook") {
+		return cachedJson(
+			request,
+			reply,
+			entry.validator,
+			"workbook",
+			policy,
+			effectiveTtl,
+			entry.payload,
+		);
+	}
+	type SheetItem = {
+		name: string;
+		rowCount: number;
+		items: unknown[];
+		error?: string;
+	};
+	const workbook = entry.payload as {
+		items: SheetItem[];
+		nextCursor: null;
+	};
+	const sheet = workbook.items.find((item) => item.name === address.sheet);
+	if (sheet === undefined || sheet.error !== undefined) {
+		return reject(reply, 404);
+	}
+	const body = {
+		name: sheet.name,
+		rowCount: sheet.rowCount,
+		items: sheet.items,
+		nextCursor: null,
+	};
 	return cachedJson(
 		request,
 		reply,
 		entry.validator,
-		"workbook",
+		`sheet:${sheet.name}`,
 		policy,
 		effectiveTtl,
-		entry.payload,
+		body,
 	);
 }
 

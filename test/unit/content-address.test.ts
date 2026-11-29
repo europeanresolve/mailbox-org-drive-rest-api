@@ -11,11 +11,15 @@ describe("parseContentAddress", () => {
 			kind: "listing",
 			path: "reports",
 		});
-		expect(parseContentAddress(["reports", "budget.xlsx"], false, false)).toEqual({
+		expect(
+			parseContentAddress(["reports", "budget.xlsx"], false, false),
+		).toEqual({
 			kind: "workbook",
 			path: "reports/budget.xlsx",
 		});
-		expect(parseContentAddress(["reports", "Budget.XLSX"], false, false)).toEqual({
+		expect(
+			parseContentAddress(["reports", "Budget.XLSX"], false, false),
+		).toEqual({
 			kind: "workbook",
 			path: "reports/Budget.XLSX",
 		});
@@ -37,7 +41,9 @@ describe("parseContentAddress", () => {
 	});
 
 	it("parses images, files and download shapes", () => {
-		expect(parseContentAddress(["a.docx", "images", "3.png"], false, false)).toEqual({
+		expect(
+			parseContentAddress(["a.docx", "images", "3.png"], false, false),
+		).toEqual({
 			kind: "image",
 			path: "a.docx",
 			image: "3.png",
@@ -50,7 +56,9 @@ describe("parseContentAddress", () => {
 			kind: "file",
 			path: ".env",
 		});
-		expect(parseContentAddress(["reports", "budget.xlsx"], false, true)).toEqual({
+		expect(
+			parseContentAddress(["reports", "budget.xlsx"], false, true),
+		).toEqual({
 			kind: "file",
 			path: "reports/budget.xlsx",
 		});

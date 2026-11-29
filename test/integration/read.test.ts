@@ -352,7 +352,6 @@ describe("anonymous If-None-Match variants", () => {
 	});
 });
 
-
 describe("workbook sheets", () => {
 	let app: ReadApp;
 	let privateKey = "";
@@ -363,32 +362,37 @@ describe("workbook sheets", () => {
 			mounts: defaultMounts,
 			keys: [{ name: "site", key: privateKey, grants: ["private:read"] }],
 		});
-		await app.put("content", "reports/budget.xlsx", await xlsxBytes([
-			{
-				name: "Summary",
-				rows: [
-					["name", "amount"],
-					["Rent", 1200],
-					["Power", 80.5],
-				],
-			},
-			{
-				name: "Q1 Übersicht",
-				rows: [
-					["note"],
-					["ok"],
-				],
-			},
-		]));
-		await app.put("private", "reports/budget.xlsx", await xlsxBytes([
-			{
-				name: "Summary",
-				rows: [
-					["name", "amount"],
-					["Rent", 1],
-				],
-			},
-		]));
+		await app.put(
+			"content",
+			"reports/budget.xlsx",
+			await xlsxBytes([
+				{
+					name: "Summary",
+					rows: [
+						["name", "amount"],
+						["Rent", 1200],
+						["Power", 80.5],
+					],
+				},
+				{
+					name: "Q1 Übersicht",
+					rows: [["note"], ["ok"]],
+				},
+			]),
+		);
+		await app.put(
+			"private",
+			"reports/budget.xlsx",
+			await xlsxBytes([
+				{
+					name: "Summary",
+					rows: [
+						["name", "amount"],
+						["Rent", 1],
+					],
+				},
+			]),
+		);
 		await app.put("content", "reports/broken.xlsx", Buffer.from("bad"));
 	});
 
@@ -415,9 +419,11 @@ describe("workbook sheets", () => {
 	});
 
 	it("matches sheet names with percent-encoding", async () => {
-		const res = await app.fetch("/v1/content/reports/budget.xlsx/Q1%20%C3%9Cbersicht");
+		const res = await app.fetch(
+			"/v1/content/reports/budget.xlsx/Q1%20%C3%9Cbersicht",
+		);
 		expect(res.status).toBe(200);
-		expect((await res.json()).name).toBe("Q1 Übersicht");
+		expect(((await res.json()) as { name: string }).name).toBe("Q1 Übersicht");
 	});
 
 	it("answers 404 for an unknown sheet and 500 for corrupt workbooks", async () => {
@@ -437,7 +443,9 @@ describe("workbook sheets", () => {
 		expect(match.status).toBe(304);
 		expect(await match.text()).toBe("");
 		expect(match.headers.get("etag")).toBe(etag);
-		const workbookEtag = (await app.fetch("/v1/content/reports/budget.xlsx")).headers.get("etag");
+		const workbookEtag = (
+			await app.fetch("/v1/content/reports/budget.xlsx")
+		).headers.get("etag");
 		const wrong = await app.fetch("/v1/content/reports/budget.xlsx/Summary", {
 			headers: { "If-None-Match": workbookEtag ?? "" },
 		});
