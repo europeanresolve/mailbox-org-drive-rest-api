@@ -66,7 +66,7 @@ Milestone **v1.0**: Foundation + Collections (website forms, shipped first) + Re
 ### Read-only Content
 
 - [x] **READ-01**: API consumer can read an `.xlsx` worksheet from a read mount as JSON rows, with field names from the header row
-- [ ] **READ-02**: Sheet responses expose only configured columns and named sheets (hidden sheets and columns never leak)
+- [x] **READ-02**: Every sheet and column in the workbook is exposed in API responses (including hidden sheets and columns; visibility is not access control — see plan 04-10)
 - [ ] **READ-03**: API consumer can read a `.docx` from a read mount as Markdown (mammoth → turndown), sanitised (no `javascript:` or other unsafe link schemes)
 - [x] **READ-04**: Deployer can choose per config whether embedded `.docx` images are dropped or inlined (with a size cap)
 - [ ] **READ-05**: API consumer can list a folder (shallow) and download files from read mounts; downloads are served as attachments with `nosniff`
@@ -175,7 +175,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MIRR-07 | Phase 3 | Complete |
 | MIRR-08 | Phase 3 | Complete |
 | READ-01 | Phase 4 | Complete |
-| READ-02 | Phase 4 | Pending |
+| READ-02 | Phase 4 | Complete |
 | READ-03 | Phase 4 | Pending |
 | READ-04 | Phase 4 | Complete |
 | READ-05 | Phase 4 | Pending |

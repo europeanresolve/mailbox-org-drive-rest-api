@@ -103,14 +103,14 @@ Plans (listed in wave order):
   3. API consumer can list a folder (shallow) and download files from read mounts, and downloads arrive as attachments with `nosniff`
   4. Repeated reads of a sheet or document are served from the MongoDB cache with no Drive round trip until the TTL (default 5 minutes) expires; many concurrent requests for an expired entry cause one Drive refresh; every read returns `ETag` and `Cache-Control` and answers a matching conditional request with `304`; and when Drive is down or a file fails to parse, the last good version is still served
   5. An `.xlsx` or `.docx` over the size or compression-ratio limit is rejected before parsing, and an Operator with an API key can force a cache refresh for a sheet or document
-**Plans:** 4/10 plans executed
+**Plans:** 5/10 plans executed
 
 Plans (listed in wave order):
 - [x] 04-01-PLAN.md — Tracer: config contract, anonymous mount, .xlsx as JSON through the MongoDB cache, ETag/304/Cache-Control, TTL expiry, role matrix (wave 1)
 - [x] 04-02-PLAN.md — apiKey mounts and grants, private Cache-Control and full If-None-Match, one-sheet URL, complete address grammar (wave 2)
 - [x] 04-03-PLAN.md — Shared /v1 namespace, reserved names, images mount checks, exposure warnings (wave 3)
 - [x] 04-04-PLAN.md — Single-flight per API instance, stale-if-error only while Drive is unreachable, POST /cache/refresh (wave 3)
-- [ ] 04-05-PLAN.md — Sheet semantics: unflatten, header rules, native types, array-sheet joins, mirror round trip (wave 3)
+- [x] 04-05-PLAN.md — Sheet semantics: unflatten, header rules, native types, array-sheet joins, mirror round trip (wave 3)
 - [ ] 04-06-PLAN.md — .docx as sanitised Markdown via mammoth and turndown, package legitimacy gate (wave 4)
 - [ ] 04-07-PLAN.md — Cached shallow listings with sheet row counts, nosniff attachment downloads (wave 5)
 - [ ] 04-08-PLAN.md — Size, uncompressed and compression-ratio limits before parsing (wave 6)
@@ -127,4 +127,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundations, OX Spike and Storage Layer | 12/12 | In Progress | - |
 | 2. Collections, Access Policy and Anonymous Hardening | 8/8 | Complete    | 2026-11-22 |
 | 3. Mirror Worker | 8/8 | Complete    | 2026-11-29 |
-| 4. Read-only Content | 4/10 | In Progress | - |
+| 4. Read-only Content | 5/10 | In Progress | - |
