@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 04
 current_phase_name: Read-only Content
 status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-11-29T17:37:29.601Z"
+stopped_at: Completed 04-04-PLAN.md
+last_updated: "2026-11-29T17:46:26.829Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 04 execution started
-state_head: c1caad90e17e7bd619af282069dc9abf3e469349
+state_head: 70d46978e2d701bcae61fe31ff701d02325c2bf7
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 38
-  completed_plans: 30
+  completed_plans: 32
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 ## Current Position
 
 Phase: 04 (Read-only Content) — EXECUTING
-Plan: 3 of 10
+Plan: 5 of 10
 Status: Ready to execute
 Last activity: 2026-11-29 — Phase 04 execution started
 
@@ -85,6 +85,8 @@ Progress: [█████░░░░░] 50%
 | Phase 03 P08 | 10min | 3 tasks | 8 files |
 | Phase 04 P01 | 45min | 2 tasks | 17 files |
 | Phase 04-read-only-content P02 | 35min | 3 tasks | 8 files |
+| Phase 04-read-only-content P03 | 25 | 2 tasks | 9 files |
+| Phase 04-read-only-content P04 | 45min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -140,6 +142,9 @@ Recent decisions affecting current work:
 - [Phase 03]: contentHash hashes model JSON with MIRROR_FORMAT_VERSION, not xlsx bytes
 - [Phase 04]: 04-01: config keys A, per-mount cors, buffered MountView.read downloads
 - [Phase 04-read-only-content]: Mount apiKey grants accept only read plus cache:refresh operator grant
+- [Phase 04-read-only-content]: Reserved names list shared by mounts and collections; files/sheets/documents unreserved, cache reserved
+- [Phase 04-read-only-content]: SingleFlight is in-process per D-22; Mongo lease upgrade path in shortcut comment
+- [Phase 04-read-only-content]: Stale-if-error only for unavailable drive/storage, never rate-limited (D-15)
 
 ### Pending Todos
 
@@ -163,6 +168,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T17:37:29.460Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-11-29T17:46:26.685Z
+Stopped at: Completed 04-04-PLAN.md
 Resume file: None
