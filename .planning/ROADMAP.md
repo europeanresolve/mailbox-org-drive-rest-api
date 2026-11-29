@@ -98,10 +98,10 @@ Plans (listed in wave order):
 **Depends on**: Phase 3 (delivery priority: the forms write path ships first; technically needs only Phases 1 and 2)
 **Requirements**: READ-01, READ-02, READ-03, READ-04, READ-05, READ-06, READ-07, READ-08, READ-09, READ-10, READ-11
 **Success Criteria** (what must be TRUE):
-  1. API consumer can read an `.xlsx` worksheet from a read mount as JSON rows with field names from the header row, and hidden sheets, hidden columns and unconfigured columns never appear in the response
-  2. API consumer can read a `.docx` from a read mount as sanitised Markdown (no `javascript:` or other unsafe link schemes), and Deployer can choose per config whether embedded images are dropped or inlined up to a size cap
+  1. API consumer can read an `.xlsx` worksheet from a read mount as JSON rows with field names from the header row, and every sheet and column is exposed, hidden ones included (visibility filtering is deferred)
+  2. API consumer can read a `.docx` from a read mount as sanitised Markdown (no `javascript:` or other unsafe link schemes), and embedded images are extracted to a configured assets mount, else dropped
   3. API consumer can list a folder (shallow) and download files from read mounts, and downloads arrive as attachments with `nosniff`
-  4. Repeated reads of a sheet or document are served from the MongoDB cache with no Drive round trip until the TTL (default 5 minutes) expires; many concurrent requests for an expired entry cause one Drive refresh; every read returns `ETag` and `Cache-Control` and answers a matching conditional request with `304`; and when Drive is down or a file fails to parse, the last good version is still served
+  4. Repeated reads of a sheet or document are served from the MongoDB cache with no Drive round trip until the TTL (default 5 minutes) expires; many concurrent requests for an expired entry cause one Drive refresh; every read returns `ETag` and `Cache-Control` and answers a matching conditional request with `304`; and while Drive is down the last good version is still served, while a file that fails to parse is reported at once
   5. An `.xlsx` or `.docx` over the size or compression-ratio limit is rejected before parsing, and an Operator with an API key can force a cache refresh for a sheet or document
 **Plans:** 9/10 plans executed
 

@@ -66,12 +66,12 @@ Milestone **v1.0**: Foundation + Collections (website forms, shipped first) + Re
 ### Read-only Content
 
 - [x] **READ-01**: API consumer can read an `.xlsx` worksheet from a read mount as JSON rows, with field names from the header row
-- [x] **READ-02**: Every sheet and column in the workbook is exposed in API responses (including hidden sheets and columns; visibility is not access control — see plan 04-10)
+- [x] **READ-02**: Sheet responses expose every sheet and every column, hidden ones included; visibility filtering is deferred (D-03)
 - [x] **READ-03**: API consumer can read a `.docx` from a read mount as Markdown (mammoth → turndown), sanitised (no `javascript:` or other unsafe link schemes)
-- [x] **READ-04**: Deployer can choose per config whether embedded `.docx` images are dropped or inlined (with a size cap)
+- [x] **READ-04**: Embedded `.docx` images are extracted to a configured assets mount (`images.mount`), else dropped with their alt text kept (D-18)
 - [x] **READ-05**: API consumer can list a folder (shallow) and download files from read mounts; downloads are served as attachments with `nosniff`
 - [x] **READ-06**: Sheets and documents are served from a MongoDB cache keyed on ETag/last-modified, refreshed after a configurable TTL (default 5 minutes) without a Drive round trip on the hot path
-- [x] **READ-07**: When Drive is unavailable or a file fails to parse, the last good cached version is still served (stale-if-error)
+- [x] **READ-07**: While Drive is unreachable, the last good cached version is still served (stale-if-error); a file that fails to parse is reported at once (D-15)
 - [x] **READ-08**: Concurrent requests for an expired entry trigger one Drive refresh, not many (single-flight)
 - [x] **READ-09**: Read endpoints return `ETag` and `Cache-Control` and answer conditional requests with `304`
 - [x] **READ-10**: Untrusted `.xlsx`/`.docx` are rejected before parsing when over a size or compression-ratio limit
@@ -196,3 +196,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 *Last updated: 2026-11-21 after roadmap creation (traceability filled; coverage corrected from 48 to 50)*
 *Last updated: 2026-11-22 after Phase 2 plan 02-03: SEC-07 (CAPTCHA siteverify) dropped per D-07, moved to Out of Scope; coverage 50 to 49*
 *Last updated: 2026-11-23 after Phase 3 plan 03-01: MIRR-03/MIRR-04 reworded for direct PUT and schema column order (D-02, D-08)*
+*Last updated: 2026-11-29 after Phase 4 plan 04-10: READ-02/READ-04/READ-07 reworded per D-03, D-15 and D-18*
