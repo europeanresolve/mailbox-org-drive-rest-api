@@ -6,7 +6,7 @@ import {
 } from "../helpers/content-cache-harness.ts";
 import { xlsxBytes } from "../helpers/content-fixtures.ts";
 import { type ReadApp, readApp } from "../helpers/read-app.ts";
-import { docxBytes } from "../helpers/zip.ts";
+import { docxBytes, zipBytes } from "../helpers/zip.ts";
 
 describe("read limits integration", () => {
 	let sizeApp: ReadApp;
@@ -131,9 +131,17 @@ describe("compression ratio limits", () => {
 				rows: [["text"], ["a".repeat(120_000)]],
 			},
 		]);
-		const doc = docxBytes(
-			`<w:p><w:r><w:t>${"b".repeat(100_000)}</w:t></w:r></w:p>`,
-		);
+		const doc = zipBytes([
+			{
+				name: "word/document.xml",
+				data: Buffer.alloc(100_000, 0x62),
+				method: "deflated",
+			},
+			{
+				name: "[Content_Types].xml",
+				data: Buffer.from("<Types/>", "utf8"),
+			},
+		]);
 		await ratioApp.put("content", "ratio.xlsx", xlsx);
 		await ratioApp.put("content", "ratio.docx", doc);
 	});
