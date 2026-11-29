@@ -14,7 +14,7 @@ mounts:
 mirror:
   mount: forms
 collections:
-  files:
+  cache:
     schema:
       type: object
       additionalProperties: false

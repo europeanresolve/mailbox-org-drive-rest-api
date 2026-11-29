@@ -190,3 +190,175 @@ mounts:
 		}
 	});
 });
+
+const MIRROR_OPS = { create: "anonymous", get: "apiKey", list: "apiKey" };
+const MIN_SCHEMA = {
+	type: "object",
+	additionalProperties: false,
+	properties: { n: { type: "string", maxLength: 50 } },
+};
+
+function contentDocument(overrides: Record<string, unknown>) {
+	return {
+		mongo: { uri: "mongodb://127.0.0.1:27017/example" },
+		storage: {
+			webdav: {
+				url: "https://dav.example.invalid/",
+				username: "user@example.invalid",
+				password: "${WEBDAV_APP_PASSWORD}",
+			},
+		},
+		mounts: {
+			forms: { path: "/forms", mode: "read-write" },
+		},
+		mirror: { mount: "forms" },
+		...overrides,
+	};
+}
+
+function loadContentDoc(overrides: Record<string, unknown>) {
+	const dir = mkdtempSync(join(tmpdir(), "snook-content-ns-"));
+	try {
+		const file = join(dir, "config.yaml");
+		writeFileSync(file, stringify(contentDocument(overrides)));
+		return loadConfig({ CONFIG_FILE: file, ...ENV });
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+function contentDocFailure(overrides: Record<string, unknown>): ConfigError {
+	const dir = mkdtempSync(join(tmpdir(), "snook-content-ns-"));
+	try {
+		const file = join(dir, "config.yaml");
+		writeFileSync(file, stringify(contentDocument(overrides)));
+		try {
+			loadConfig({ CONFIG_FILE: file, ...ENV });
+		} catch (error) {
+			if (error instanceof ConfigError) return error;
+			throw error;
+		}
+		return expect.fail("expected loadConfig to throw");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+describe("shared /v1 namespace (04-03)", () => {
+	it("rejects a mount that clashes with a collection first segment", () => {
+		const error = contentDocFailure({
+			mounts: {
+				events: { path: "/events", mode: "read-write" },
+				forms: { path: "/forms", mode: "read-write" },
+			},
+			collections: {
+				"events/2026/signups": {
+					schema: MIN_SCHEMA,
+					operations: MIRROR_OPS,
+				},
+			},
+		});
+		expect(has(error.issues, "mount.COLLECTION_CLASH", "/mounts/events")).toBe(
+			true,
+		);
+		expect(JSON.stringify(error.issues)).not.toMatch(/\/Userstore\//);
+	});
+
+	it("does not clash when the collection segment is not the mount name", () => {
+		expect(() =>
+			loadContentDoc({
+				mounts: {
+					x: { path: "/x", mode: "read-write" },
+					forms: { path: "/forms", mode: "read-write" },
+				},
+				collections: {
+					"x/events": { schema: MIN_SCHEMA, operations: MIRROR_OPS },
+				},
+			}),
+		).not.toThrow();
+	});
+
+	for (const name of ["docs", "mirror", "cache", "v1"] as const) {
+		it(`rejects reserved mount name ${name}`, () => {
+			const error = contentDocFailure({
+				mounts: {
+					[name]: { path: `/${name}`, mode: "read" },
+					forms: { path: "/forms", mode: "read-write" },
+				},
+			});
+			expect(
+				has(error.issues, "mount.RESERVED_NAME", `/mounts/${name}`),
+			).toBe(true);
+		});
+	}
+
+	it("rejects an unknown images mount", () => {
+		const error = contentDocFailure({
+			images: { mount: "nope" },
+		});
+		expect(has(error.issues, "images.MOUNT_UNKNOWN", "/images/mount")).toBe(
+			true,
+		);
+	});
+
+	it("rejects images pointing at a read-only mount", () => {
+		const error = contentDocFailure({
+			mounts: {
+				content: { path: "/content", mode: "read" },
+				forms: { path: "/forms", mode: "read-write" },
+			},
+			images: { mount: "content" },
+		});
+		expect(
+			has(error.issues, "images.MOUNT_NOT_WRITABLE", "/images/mount"),
+		).toBe(true);
+	});
+
+	it("accepts images on a read-write mount", () => {
+		expect(() =>
+			loadContentDoc({
+				mounts: {
+					media: { path: "/media", mode: "read-write" },
+					forms: { path: "/forms", mode: "read-write" },
+				},
+				images: { mount: "media" },
+			}),
+		).not.toThrow();
+	});
+
+	it("rejects non-canonical origins on a mount cors list", () => {
+		const error = contentDocFailure({
+			mounts: {
+				site: {
+					path: "/site",
+					mode: "read",
+					policy: "anonymous",
+					cors: { origins: ["https://site.example/", "site.example"] },
+				},
+				forms: { path: "/forms", mode: "read-write" },
+			},
+		});
+		expect(
+			has(error.issues, "mount.INVALID_ORIGIN", "/mounts/site/cors/origins/0"),
+		).toBe(true);
+		expect(
+			has(error.issues, "mount.INVALID_ORIGIN", "/mounts/site/cors/origins/1"),
+		).toBe(true);
+	});
+
+	it("accepts a canonical mount cors origin", () => {
+		expect(() =>
+			loadContentDoc({
+				mounts: {
+					site: {
+						path: "/site",
+						mode: "read",
+						policy: "anonymous",
+						cors: { origins: ["https://site.example"] },
+					},
+					forms: { path: "/forms", mode: "read-write" },
+				},
+			}),
+		).not.toThrow();
+	});
+});

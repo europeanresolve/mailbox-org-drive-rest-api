@@ -92,7 +92,7 @@ describe("collections and apiKeys in invalid-many.yaml", () => {
 
 	it("reports a reserved collection name", () => {
 		expect(
-			has(issues(), "collection.RESERVED_NAME", "/collections/files"),
+			has(issues(), "collection.RESERVED_NAME", "/collections/cache"),
 		).toBe(true);
 	});
 
@@ -358,20 +358,23 @@ describe("nested collection names (03-06)", () => {
 		return `/collections/${encoded}`;
 	}
 
-	it("rejects files/x as reserved on the first segment only", () => {
-		const error = nestedFailure({ "files/x": { operations: baseOps } });
+	it("rejects cache/x as reserved on the first segment only", () => {
+		const error = nestedFailure({ "cache/x": { operations: baseOps } });
 		expect(
 			has(
 				error.issues,
 				"collection.RESERVED_NAME",
-				collectionPointer("files/x"),
+				collectionPointer("cache/x"),
 			),
 		).toBe(true);
 	});
 
-	it("accepts x/files and x/mirror", () => {
+	it("accepts files, sheets and documents collection names", () => {
 		expect(() =>
 			loadNestedYaml({
+				files: { operations: baseOps },
+				sheets: { operations: baseOps },
+				documents: { operations: baseOps },
 				"x/files": { operations: baseOps },
 				"x/mirror": { operations: baseOps },
 			}),
