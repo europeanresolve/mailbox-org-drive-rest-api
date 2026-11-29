@@ -42,7 +42,10 @@ const OPERATIONS: ReadonlySet<string> = new Set(COLLECTION_OPERATIONS);
 export const OPERATOR_GRANTS: ReadonlyMap<
 	string,
 	ReadonlySet<string>
-> = new Map([["mirror", new Set(["status", "rebuild"])]]);
+> = new Map([
+	["mirror", new Set(["status", "rebuild"])],
+	["cache", new Set(["refresh"])],
+]);
 
 // Issues carry codes and JSON pointers only, never a config value (T-01-16).
 
@@ -496,6 +499,11 @@ export function apiKeyIssues(
 				)
 			: [],
 	);
+	const mounts = new Set(
+		isRecord(document.mounts)
+			? Object.keys(document.mounts).filter((name) => MOUNT_NAME.test(name))
+			: [],
+	);
 	const issues: ConfigIssue[] = [];
 	const names = new Set<string>();
 	const hashes = new Set<string>();
@@ -539,6 +547,10 @@ export function apiKeyIssues(
 			} else if (OPERATOR_GRANTS.has(collection)) {
 				const allowed = OPERATOR_GRANTS.get(collection);
 				if (allowed === undefined || !allowed.has(operation)) {
+					issues.push({ code: "apiKey.UNKNOWN_GRANT", at });
+				}
+			} else if (mounts.has(collection)) {
+				if (operation !== "read") {
 					issues.push({ code: "apiKey.UNKNOWN_GRANT", at });
 				}
 			} else if (!collections.has(collection) || !OPERATIONS.has(operation)) {
