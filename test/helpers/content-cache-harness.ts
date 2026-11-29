@@ -93,7 +93,10 @@ export type CacheHarness = {
 	close: () => Promise<void>;
 };
 
-export async function cacheHarness(ttlSeconds = 60): Promise<CacheHarness> {
+export async function cacheHarness(
+	ttlSeconds = 60,
+	limitsOverride?: Partial<Config["limits"]>,
+): Promise<CacheHarness> {
 	const runId = inject("runId");
 	const dbName = `it-${runId}-cache-${harnessCounter++}`;
 	const mongo = new MongoClient(STACK.mongoUri);
@@ -116,6 +119,7 @@ export async function cacheHarness(ttlSeconds = 60): Promise<CacheHarness> {
 		maxUncompressedBytes: 104_857_600,
 		maxCompressionRatio: 100,
 		maxDownloadBytes: 26_214_400,
+		...limitsOverride,
 	};
 
 	const clock = { ms: 1_700_000_000_000 };
