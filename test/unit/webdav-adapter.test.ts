@@ -192,6 +192,15 @@ describe("WebDavAdapter request discipline", () => {
 		).toBe(true);
 	});
 
+	it("holds one slot per buffered read until the body has arrived", async () => {
+		const { server, adapter, path } = await start({ concurrency: 1 });
+		server.script(() => ({ delayMs: 50 }));
+		await Promise.all([adapter.read(path("a.txt")), adapter.read(path("b.txt"))]);
+		expect(server.requests).toHaveLength(4);
+		expect(server.requests.filter((r) => r.method === "GET")).toHaveLength(2);
+		expect(server.maxInFlight).toBe(1);
+	});
+
 	it("never has more than 2 requests in flight with 10 calls and concurrency 2", async () => {
 		const { server, adapter, path } = await start({ concurrency: 2 });
 		server.script(() => ({ delayMs: 50 }));
