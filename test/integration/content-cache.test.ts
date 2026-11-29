@@ -12,6 +12,7 @@ import {
 	InstrumentedAdapter,
 } from "../helpers/content-cache-harness.ts";
 import { xlsxBytes } from "../helpers/content-fixtures.ts";
+import { newKey } from "../helpers/read-app.ts";
 import { STACK } from "./global-setup.ts";
 
 describe("content cache semantics", () => {
@@ -199,6 +200,100 @@ describe("content cache semantics", () => {
 			expect(failed.payload).not.toEqual(good.payload);
 		} finally {
 			await parse.close();
+		}
+	});
+});
+
+describe("forced refresh while Drive is unreachable", () => {
+	it("rejects service force without serving stale", async () => {
+		const h = await cacheHarness(60);
+		try {
+			await h.seedWorkbook("force.xlsx");
+			await h.service.get("content", "force.xlsx", "workbook");
+			h.bumpNow(60_000);
+			h.adapter.statReject = new StorageError("unavailable", "stat");
+			await expect(
+				h.service.get("content", "force.xlsx", "workbook", { force: true }),
+			).rejects.toMatchObject({ kind: "unavailable" });
+		} finally {
+			await h.close();
+		}
+	});
+
+	it("answers POST /cache/refresh with 503", async () => {
+		const h = await cacheHarness(60);
+		const opsKey = newKey();
+		try {
+			await h.seedWorkbook("ops.xlsx");
+			await h.service.get("content", "ops.xlsx", "workbook");
+			h.bumpNow(60_000);
+			h.adapter.statReject = new StorageError("unavailable", "stat");
+			const { buildApp } = await import("../../src/app.ts");
+			const { ConfigKeyStore, hashKey } = await import(
+				"../../src/auth/api-keys.ts"
+			);
+			const { DEFAULT_LIMITS } = await import("../../src/config/schema.ts");
+			type Config = import("../../src/config/schema.ts").Config;
+			const config = {
+				role: "api" as const,
+				mongo: { uri: STACK.mongoUri },
+				storage: {
+					webdav: {
+						url: STACK.webdavUrl,
+						username: STACK.webdavUser,
+						password: STACK.webdavPassword,
+						concurrency: 2,
+					},
+				},
+				mounts: {
+					content: {
+						path: "/content",
+						mode: "read" as const,
+						policy: "anonymous" as const,
+						rateLimit: { max: 120, windowSeconds: 60 },
+					},
+				},
+				cache: { ttlSeconds: 300 },
+				limits: DEFAULT_LIMITS,
+				apiKeys: [
+					{
+						name: "ops",
+						hash: hashKey(opsKey),
+						grants: ["cache:refresh"],
+					},
+				],
+				server: {
+					port: 0,
+					logLevel: "silent" as const,
+					trustProxy: [] as const,
+					docs: false,
+				},
+				collections: {},
+			} satisfies Config;
+			const app = buildApp({
+				content: {
+					config,
+					service: h.service,
+					keyStore: new ConfigKeyStore(config.apiKeys),
+				},
+			});
+			await app.listen({ host: "127.0.0.1", port: 0 });
+			const port = (app.server.address() as { port: number }).port;
+			const res = await fetch(`http://127.0.0.1:${port}/cache/refresh`, {
+				method: "POST",
+				headers: {
+					Authorization: `Bearer ${opsKey}`,
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({ mount: "content", path: "ops.xlsx" }),
+			});
+			expect(res.status).toBe(503);
+			expect(res.headers.get("content-type")).toMatch(/problem\+json/);
+			const text = await res.text();
+			expect(text).not.toMatch(/items/i);
+			await app.close();
+		} finally {
+			await h.close();
 		}
 	});
 });
