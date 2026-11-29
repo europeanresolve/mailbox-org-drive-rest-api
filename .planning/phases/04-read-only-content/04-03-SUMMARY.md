@@ -18,7 +18,7 @@ affects: [04-10, routing, startup logs]
 actuals:
   tokens: 28000
   tasks: 2
-  commits: 4
+  commits: 5
 
 tech-stack:
   added: []
@@ -73,8 +73,8 @@ duration: 25min
 completed: 2026-11-29
 status: complete
 plan_head_before: 9c69d9e57aac9020e77cbcd025c1a5ad56192211
-plan_head_after: f513a30
-commits: 4
+plan_head_after: dd0c8ef
+commits: 5
 ---
 
 # Phase 4 Plan 03: Namespace and exposure warnings Summary
@@ -85,7 +85,7 @@ commits: 4
 
 - **Duration:** ~25 min
 - **Tasks:** 2/2
-- **Commits:** 4 (2 RED, 2 GREEN)
+- **Commits:** 5 (2 RED, 2 GREEN, 1 docs)
 
 ## TDD Gate Compliance
 
