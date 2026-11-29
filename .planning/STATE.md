@@ -3,9 +3,9 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: 04
 current_phase_name: Read-only Content
-status: executing
-stopped_at: Completed 04-07-PLAN.md
-last_updated: "2026-11-29T20:03:21.144Z"
+status: ready
+stopped_at: Completed 04-08-PLAN.md
+last_updated: "2026-11-29T20:12:00.000Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 04 execution started
 state_head: 998082071bf02accec0ffd16254395460e018c72
@@ -13,7 +13,7 @@ progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 38
-  completed_plans: 35
+  completed_plans: 36
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 ## Current Position
 
 Phase: 04 (Read-only Content) — EXECUTING
-Plan: 8 of 10
+Plan: 9 of 10
 Status: Ready to execute
-Last activity: 2026-11-29 — Completed 04-05 (xlsx read semantics)
+Last activity: 2026-11-29 — Completed 04-08 (zip and size limits)
 
-Progress: [██████░░░░] 55%
+Progress: [███████░░░] 70%
 
 ## Performance Metrics
 
@@ -89,6 +89,7 @@ Progress: [██████░░░░] 55%
 | Phase 04-read-only-content P04 | 45min | 2 tasks | 11 files |
 | Phase 04-read-only-content P05 | 65min | 2 tasks | 7 files |
 | Phase 04-read-only-content P06 | 65min | 3 tasks | 10 files |
+| Phase 04-read-only-content P08 | 55min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -150,6 +151,8 @@ Recent decisions affecting current work:
 - [Phase 04-read-only-content]: Date-only cells use numFmt time tokens; joined nested fields merge into object-array elements (04-05)
 - [Phase 04-read-only-content]: Package gate approved turndown 7.2.5 and @types/turndown 5.0.6
 - [Phase 04-read-only-content]: mammoth 1.13.0 publishes w:vanish hidden runs in markdown output
+- [Phase 04-read-only-content]: Non-limit zip verdicts fall through to parsers for corrupt-file messages
+- [Phase 04-read-only-content]: BSON cap on parseContent via MAX_CACHE_PAYLOAD_BYTES with test-only override
 
 ### Pending Todos
 
@@ -161,7 +164,7 @@ None yet.
 - [Phase 1]: Ask mailbox.org support about WebDAV request limits before production use; keep low concurrency and backoff meanwhile
 - [Phase 2]: Open decisions for discuss-phase: config-only collections, API keys in config behind `KeyStore`, hard vs soft delete (COLL-06), pnpm vs npm
 - [Phase 3]: Mirror workbook layout (one per collection recommended) and atomic-write mechanism depend on the spike; verify exceljs determinism
-- [Phase 4]: mammoth tracked-change/comment/hidden-text behaviour and zip-ratio inspection library are unverified
+- [Phase 4]: mammoth tracked-change/comment/hidden-text behaviour is unverified; zip-ratio inspection is implemented hand-rolled in zip-limits.ts (04-08)
 
 ## Deferred Items
 
@@ -173,6 +176,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T20:03:20.987Z
-Stopped at: Completed 04-07-PLAN.md
+Last session: 2026-11-29T20:12:00.000Z
+Stopped at: Completed 04-08-PLAN.md
 Resume file: None
