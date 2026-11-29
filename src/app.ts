@@ -4,6 +4,8 @@ import type { DestinationStream } from "pino";
 import type { KeyStore } from "./auth/api-keys.ts";
 import { registerCollections } from "./collections/routes.ts";
 import type { Config } from "./config/schema.ts";
+import { registerContentRoutes } from "./content/routes.ts";
+import type { ContentService } from "./content/service.ts";
 import { registerDocs } from "./http/docs.ts";
 import { type ReadinessChecks, registerHealthRoutes } from "./http/health.ts";
 import { loggerOptions, registerLogging } from "./http/logging.ts";
@@ -30,6 +32,11 @@ export interface AppOptions {
 	trustProxy?: readonly string[];
 	/** Serve the OpenAPI document and UI at /docs; needs `collections` for the config. */
 	docs?: boolean;
+	content?: {
+		config: Config;
+		service: ContentService;
+		keyStore: KeyStore;
+	};
 }
 
 export function buildApp(options: AppOptions = {}): FastifyInstance {
@@ -56,5 +63,6 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
 		registerMirrorRoutes(app, options.mirror);
 	}
 	if (options.collections) registerCollections(app, options.collections);
+	if (options.content) registerContentRoutes(app, options.content);
 	return app;
 }

@@ -17,6 +17,9 @@ import {
 	type Config,
 	ConfigSchema,
 	DEFAULT_BODY_LIMIT,
+	DEFAULT_LIMITS,
+	DEFAULT_READ_RATE_LIMIT,
+	DEFAULT_TTL_SECONDS,
 	LOG_LEVELS,
 	MOUNT_NAME_PATTERN,
 	ROLES,
@@ -405,6 +408,35 @@ function withCollectionDefaults(collections: unknown): Config["collections"] {
 	) as Config["collections"];
 }
 
+function withMountDefaults(mounts: unknown): Config["mounts"] {
+	return Object.fromEntries(
+		Object.entries(
+			(mounts ?? {}) as Record<string, Record<string, unknown>>,
+		).map(([name, entry]) => [
+			name,
+			{
+				...entry,
+				rateLimit: {
+					...DEFAULT_READ_RATE_LIMIT,
+					...(entry.rateLimit as object | undefined),
+				},
+			},
+		]),
+	) as Config["mounts"];
+}
+
+function limitsDefaults(raw: unknown): Config["limits"] {
+	const entry = (raw ?? {}) as Record<string, number | undefined>;
+	return {
+		maxFileBytes: entry.maxFileBytes ?? DEFAULT_LIMITS.maxFileBytes,
+		maxUncompressedBytes:
+			entry.maxUncompressedBytes ?? DEFAULT_LIMITS.maxUncompressedBytes,
+		maxCompressionRatio:
+			entry.maxCompressionRatio ?? DEFAULT_LIMITS.maxCompressionRatio,
+		maxDownloadBytes: entry.maxDownloadBytes ?? DEFAULT_LIMITS.maxDownloadBytes,
+	};
+}
+
 function mirrorDefaults(
 	raw: Record<string, unknown> | undefined,
 ): Config["mirror"] | undefined {
@@ -425,6 +457,8 @@ function withDefaults(document: Record<string, unknown>, role: Role): Config {
 	const mirror = mirrorDefaults(
 		document.mirror as Record<string, unknown> | undefined,
 	);
+	const cacheRaw = document.cache as { ttlSeconds?: number } | undefined;
+	const imagesRaw = document.images as { mount: string } | undefined;
 	return {
 		server: {
 			port: server.port ?? 3000,
@@ -439,7 +473,12 @@ function withDefaults(document: Record<string, unknown>, role: Role): Config {
 				concurrency: (webdav.concurrency as number | undefined) ?? 2,
 			},
 		},
-		mounts: document.mounts as Config["mounts"],
+		cache: {
+			ttlSeconds: cacheRaw?.ttlSeconds ?? DEFAULT_TTL_SECONDS,
+		},
+		limits: limitsDefaults(document.limits),
+		...(imagesRaw === undefined ? {} : { images: imagesRaw }),
+		mounts: withMountDefaults(document.mounts),
 		collections: withCollectionDefaults(document.collections),
 		apiKeys: (document.apiKeys ?? []) as Config["apiKeys"],
 		role,

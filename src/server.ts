@@ -5,6 +5,8 @@ import { ConfigKeyStore } from "./auth/api-keys.ts";
 import { ensureIndexes, scheduleIndexSetup } from "./collections/indexes.ts";
 import { RecordStore } from "./collections/store.ts";
 import { ConfigError, loadConfig } from "./config/load.ts";
+import { ContentCacheStore } from "./content/cache-store.ts";
+import { ContentService } from "./content/service.ts";
 import { createMongo } from "./db/mongo.ts";
 import { MirrorStateStore } from "./mirror/state.ts";
 import { type MirrorTimings, resolveTimings } from "./mirror/timings.ts";
@@ -57,8 +59,35 @@ export async function start(
 			timings === undefined ? undefined : new MirrorStateStore(db, timings);
 		const keyStore = new ConfigKeyStore(config.apiKeys);
 		const collectionNames = Object.keys(config.collections);
+		const servedMounts = Object.entries(config.mounts).filter(
+			([, m]) => m.policy !== undefined,
+		);
+		const contentViews = new Map<string, ReturnType<typeof openMount>>();
+		const ttlByMount = new Map<string, number>();
+		if (config.role !== "worker" && servedMounts.length > 0) {
+			for (const [name] of servedMounts) {
+				contentViews.set(name, openMount(mounts, adapter, name));
+				const mount = config.mounts[name];
+				if (mount === undefined) continue;
+				ttlByMount.set(name, mount.ttlSeconds ?? config.cache.ttlSeconds);
+			}
+		}
 		// The closure lets the app be built before driveHealth exists.
 		let driveHealth: ReturnType<typeof createDriveHealth> | undefined;
+		const contentLog = {
+			warn: (_fields: object, _message: string) => {},
+		};
+		const contentService =
+			config.role !== "worker" && servedMounts.length > 0
+				? new ContentService({
+						store: new ContentCacheStore(db),
+						views: contentViews,
+						ttlSeconds: ttlByMount,
+						limits: config.limits,
+						driveState: () => driveHealth?.state() ?? "unknown",
+						log: contentLog,
+					})
+				: undefined;
 		const app = buildApp({
 			logger: {
 				level: config.server.logLevel,
@@ -89,7 +118,17 @@ export async function start(
 				: {}),
 			trustProxy: config.server.trustProxy,
 			docs: config.server.docs,
+			...(contentService === undefined
+				? {}
+				: {
+						content: {
+							config,
+							service: contentService,
+							keyStore,
+						},
+					}),
 		});
+		contentLog.warn = (fields, message) => app.log.warn(fields, message);
 		driveHealth = createDriveHealth({
 			probe: () => adapter.stat(mounts.get(firstMount).root),
 			log: app.log,

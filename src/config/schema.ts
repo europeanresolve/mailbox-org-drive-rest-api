@@ -32,6 +32,35 @@ export const MAX_BODY_LIMIT = 1048576;
 export const COLLECTION_POLICIES = ["anonymous", "apiKey"] as const;
 export type CollectionPolicy = (typeof COLLECTION_POLICIES)[number];
 
+export const MOUNT_POLICIES = ["anonymous", "apiKey"] as const;
+export type MountPolicy = (typeof MOUNT_POLICIES)[number];
+
+export const DEFAULT_READ_RATE_LIMIT = { max: 120, windowSeconds: 60 } as const;
+export const DEFAULT_TTL_SECONDS = 300;
+export const DEFAULT_LIMITS = {
+	maxFileBytes: 10_485_760,
+	maxUncompressedBytes: 104_857_600,
+	maxCompressionRatio: 100,
+	maxDownloadBytes: 26_214_400,
+} as const;
+
+const rateLimitSchema = Type.Optional(
+	Type.Object(
+		{
+			max: Type.Optional(Type.Integer({ minimum: 1 })),
+			windowSeconds: Type.Optional(Type.Integer({ minimum: 1 })),
+		},
+		{ additionalProperties: false },
+	),
+);
+
+const corsSchema = Type.Optional(
+	Type.Object(
+		{ origins: Type.Array(Type.String({ minLength: 1 })) },
+		{ additionalProperties: false },
+	),
+);
+
 export const ROLES = ["api", "worker", "all"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -90,6 +119,12 @@ export const ConfigSchema = Type.Object(
 				{
 					path: Type.String({ minLength: 1 }),
 					mode: Type.Enum(["read", "read-write"]),
+					policy: Type.Optional(Type.Enum([...MOUNT_POLICIES])),
+					ttlSeconds: Type.Optional(
+						Type.Integer({ minimum: 0, maximum: 86_400 }),
+					),
+					rateLimit: rateLimitSchema,
+					cors: corsSchema,
 				},
 				{ additionalProperties: false },
 			),
@@ -112,21 +147,8 @@ export const ConfigSchema = Type.Object(
 						honeypot: Type.Optional(
 							Type.String({ pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$" }),
 						),
-						rateLimit: Type.Optional(
-							Type.Object(
-								{
-									max: Type.Optional(Type.Integer({ minimum: 1 })),
-									windowSeconds: Type.Optional(Type.Integer({ minimum: 1 })),
-								},
-								{ additionalProperties: false },
-							),
-						),
-						cors: Type.Optional(
-							Type.Object(
-								{ origins: Type.Array(Type.String({ minLength: 1 })) },
-								{ additionalProperties: false },
-							),
-						),
+						rateLimit: rateLimitSchema,
+						cors: corsSchema,
 					},
 					{ additionalProperties: false },
 				),
@@ -143,6 +165,35 @@ export const ConfigSchema = Type.Object(
 					},
 					{ additionalProperties: false },
 				),
+			),
+		),
+		cache: Type.Optional(
+			Type.Object(
+				{
+					ttlSeconds: Type.Optional(
+						Type.Integer({ minimum: 0, maximum: 86_400 }),
+					),
+				},
+				{ additionalProperties: false },
+			),
+		),
+		limits: Type.Optional(
+			Type.Object(
+				{
+					maxFileBytes: Type.Optional(Type.Integer({ minimum: 1 })),
+					maxUncompressedBytes: Type.Optional(Type.Integer({ minimum: 1 })),
+					maxCompressionRatio: Type.Optional(Type.Integer({ minimum: 1 })),
+					maxDownloadBytes: Type.Optional(Type.Integer({ minimum: 1 })),
+				},
+				{ additionalProperties: false },
+			),
+		),
+		images: Type.Optional(
+			Type.Object(
+				{
+					mount: Type.String({ pattern: MOUNT_NAME_PATTERN }),
+				},
+				{ additionalProperties: false },
 			),
 		),
 		mirror: Type.Optional(
@@ -188,10 +239,25 @@ export type Config = {
 			readonly concurrency: number;
 		};
 	};
+	readonly cache: { readonly ttlSeconds: number };
+	readonly limits: {
+		readonly maxFileBytes: number;
+		readonly maxUncompressedBytes: number;
+		readonly maxCompressionRatio: number;
+		readonly maxDownloadBytes: number;
+	};
+	readonly images?: { readonly mount: string };
 	readonly mounts: {
 		readonly [name: string]: {
 			readonly path: string;
 			readonly mode: "read" | "read-write";
+			readonly policy?: MountPolicy;
+			readonly ttlSeconds?: number;
+			readonly rateLimit: {
+				readonly max: number;
+				readonly windowSeconds: number;
+			};
+			readonly cors?: { readonly origins: readonly string[] };
 		};
 	};
 	readonly collections: {
