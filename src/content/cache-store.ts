@@ -1,4 +1,5 @@
 import type { Db } from "mongodb";
+import type { ImageRecord } from "./images.ts";
 
 export type CacheKind = "listing" | "workbook" | "document";
 
@@ -11,6 +12,8 @@ export type CacheEntry = {
 	checkedAt: Date;
 	readonly failed: boolean;
 	readonly payload: unknown;
+	readonly images?: readonly ImageRecord[];
+	readonly incomplete?: boolean;
 };
 
 const COLLECTION = "content_cache";

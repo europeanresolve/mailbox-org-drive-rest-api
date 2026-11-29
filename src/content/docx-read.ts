@@ -1,7 +1,13 @@
 import mammoth from "mammoth";
 import TurndownService from "turndown";
 import { strikethrough, taskListItems } from "turndown-plugin-gfm";
+import { IMAGE_TYPES, type ImageSink } from "./images.ts";
 import type { ParsedContent } from "./xlsx-read.ts";
+
+export type DocumentImagesTarget = {
+	readonly urlBase: string;
+	readonly sink: ImageSink;
+};
 
 type TurndownNode = {
 	nodeName: string;
@@ -173,18 +179,37 @@ export function htmlToMarkdown(html: string): string {
 export async function readDocument(
 	name: string,
 	buffer: Buffer,
+	images?: DocumentImagesTarget,
 ): Promise<ParsedContent> {
 	try {
+		let ordinal = 0;
 		const result = await mammoth.convertToHtml(
 			{ buffer },
 			{
 				externalFileAccess: false,
 				convertImage: mammoth.images.imgElement(async (image) => {
 					const alt =
-						(image as { altText?: string }).altText ??
+						(image as { altText?: string; description?: string }).altText ??
 						(image as { description?: string }).description ??
 						"";
-					return { src: "", alt };
+					if (images === undefined) {
+						return { src: "", alt };
+					}
+					const spec = IMAGE_TYPES[image.contentType];
+					if (spec === undefined) {
+						return { src: "", alt };
+					}
+					const bytes = await image.readAsBuffer();
+					ordinal += 1;
+					const file = `${ordinal}.${spec.ext}`;
+					const ok = await images.sink.write(file, bytes, spec.contentType);
+					if (!ok) {
+						return { src: "", alt };
+					}
+					return {
+						src: `${images.urlBase}/${file}`,
+						alt,
+					};
 				}),
 			},
 		);

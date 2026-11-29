@@ -77,6 +77,23 @@ export async function start(
 		const contentLog = {
 			warn: (_fields: object, _message: string) => {},
 		};
+		let imagesView: WritableMount | undefined;
+		if (
+			config.role !== "worker" &&
+			servedMounts.length > 0 &&
+			config.images !== undefined
+		) {
+			const view = openMount(mounts, adapter, config.images.mount);
+			if (view.mode !== "read-write") {
+				throw new ConfigError([
+					{
+						code: "images.MOUNT_NOT_WRITABLE",
+						at: "/images/mount",
+					},
+				]);
+			}
+			imagesView = view as WritableMount;
+		}
 		const contentService =
 			config.role !== "worker" && servedMounts.length > 0
 				? new ContentService({
@@ -86,6 +103,7 @@ export async function start(
 						limits: config.limits,
 						driveState: () => driveHealth?.state() ?? "unknown",
 						log: contentLog,
+						...(imagesView === undefined ? {} : { images: imagesView }),
 					})
 				: undefined;
 		const app = buildApp({

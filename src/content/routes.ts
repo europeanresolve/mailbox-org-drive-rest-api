@@ -188,7 +188,42 @@ async function handleContent(
 	}
 
 	if (address.kind === "image") {
-		return reject(reply, 404);
+		let entry: CacheEntry;
+		try {
+			entry = await service.get(mountName, address.path, "document");
+		} catch (error) {
+			if (error instanceof ContentError) {
+				return sendContentProblem(reply, error);
+			}
+			throw error;
+		}
+		if (entry.failed) return reject(reply, 404);
+		const record = entry.images?.find((row) => row.file === address.image);
+		if (record === undefined) return reject(reply, 404);
+		const etag = responseEtag(record.sha256, `image:${address.image}`);
+		const cc = cacheControl(policy, effectiveTtl);
+		if (etag !== undefined) reply.header("etag", etag);
+		reply.header("cache-control", cc);
+		if (ifNoneMatch(request.headers["if-none-match"], etag)) {
+			return reply.status(304).send();
+		}
+		try {
+			const body = await service.readImage(
+				mountName,
+				address.path,
+				address.image,
+				maxDownloadBytes,
+			);
+			return reply
+				.header("x-content-type-options", "nosniff")
+				.type(record.contentType)
+				.send(body);
+		} catch (error) {
+			if (error instanceof ContentError) {
+				return sendContentProblem(reply, error);
+			}
+			throw error;
+		}
 	}
 
 	if (

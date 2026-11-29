@@ -9,8 +9,18 @@ import {
 	type ContentCacheStore,
 	cacheId,
 } from "./cache-store.ts";
+import type { DocumentImagesTarget } from "./docx-read.ts";
+import {
+	createImageSink,
+	documentImageUrlBase,
+	type ImageSink,
+} from "./images.ts";
 import { type ListingItem, listingItem, listingValidator } from "./listing.ts";
-import { CONTENT_FORMAT_VERSION, parseContent } from "./parse.ts";
+import {
+	CONTENT_FORMAT_VERSION,
+	MAX_CACHE_PAYLOAD_BYTES,
+	parseContent,
+} from "./parse.ts";
 import { SingleFlight } from "./single-flight.ts";
 import { storageUnreachableForStale } from "./unreachable.ts";
 
@@ -51,6 +61,7 @@ export class ContentService {
 	readonly #driveState: () => DriveState;
 	readonly #now: () => number;
 	readonly #log: { warn: (fields: object, msg: string) => void };
+	readonly #images: WritableMount | undefined;
 	readonly #refreshFlight = new SingleFlight<CacheEntry>();
 
 	constructor(options: {
@@ -61,6 +72,7 @@ export class ContentService {
 		driveState: () => DriveState;
 		now?: () => number;
 		log: { warn: (fields: object, msg: string) => void };
+		images?: WritableMount;
 	}) {
 		this.#store = options.store;
 		this.#views = options.views;
@@ -69,12 +81,38 @@ export class ContentService {
 		this.#driveState = options.driveState;
 		this.#now = options.now ?? (() => Date.now());
 		this.#log = options.log;
+		this.#images = options.images;
 	}
 
 	mountView(mount: string): ReadableMount | WritableMount {
 		const view = this.#views.get(mount);
 		if (view === undefined) throw new ContentError("not-found");
 		return view;
+	}
+
+	async readImage(
+		mount: string,
+		docPath: string,
+		file: string,
+		maxBytes: number,
+	): Promise<Buffer> {
+		const view = this.#images;
+		if (view === undefined) throw new ContentError("not-found");
+		const rel = `${mount}/${docPath}.images/${file}`;
+		try {
+			return await view.read(rel, { maxBytes });
+		} catch (error) {
+			if (error instanceof StorageError) {
+				if (error.kind === "not-found" || error.kind === "invalid-path") {
+					throw new ContentError("not-found");
+				}
+				if (error.kind === "too-large") {
+					throw new ContentError("upstream");
+				}
+				throw mapStorageError(error);
+			}
+			throw error;
+		}
 	}
 
 	async stat(mount: string, path: string): Promise<StatEntry> {
@@ -171,7 +209,8 @@ export class ContentService {
 				existing !== null &&
 				existing.validator !== null &&
 				existing.validator === stat.etag &&
-				existing.version === CONTENT_FORMAT_VERSION
+				existing.version === CONTENT_FORMAT_VERSION &&
+				existing.incomplete !== true
 			) {
 				const checkedAt = new Date(nowMs);
 				await this.#store.touch(id, checkedAt);
@@ -180,12 +219,41 @@ export class ContentService {
 			const fileName = path.includes("/")
 				? (path.split("/").at(-1) ?? path)
 				: path;
+			let imageSink: ImageSink | undefined;
+			let documentImages: DocumentImagesTarget | undefined;
+			if (kind === "document" && this.#images !== undefined) {
+				const folder = `${mount}/${path}.images`;
+				imageSink = await createImageSink(
+					this.#images,
+					folder,
+					existing?.images ?? [],
+					this.#log,
+				);
+				documentImages = {
+					urlBase: documentImageUrlBase(mount, path),
+					sink: imageSink,
+				};
+			}
 			const parsed = await parseContent(
 				kind === "document" ? "document" : "workbook",
 				fileName,
 				(max) => view.read(path, { maxBytes: max }),
 				this.#limits,
+				MAX_CACHE_PAYLOAD_BYTES,
+				documentImages,
 			);
+			let images: CacheEntry["images"];
+			let incomplete: boolean | undefined;
+			if (imageSink !== undefined) {
+				if (parsed.failed) {
+					images = existing?.images;
+					incomplete = existing?.incomplete;
+				} else {
+					const finished = await imageSink.finish();
+					images = finished.images;
+					incomplete = finished.incomplete;
+				}
+			}
 			const entry: CacheEntry = {
 				kind,
 				mount,
@@ -195,6 +263,8 @@ export class ContentService {
 				checkedAt: new Date(nowMs),
 				failed: parsed.failed,
 				payload: parsed.payload,
+				...(images === undefined ? {} : { images }),
+				...(incomplete === undefined ? {} : { incomplete }),
 			};
 			await this.#store.put({ ...entry, id });
 			return entry;

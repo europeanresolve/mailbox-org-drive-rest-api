@@ -1,7 +1,7 @@
 import { BSON } from "mongodb";
 import type { Config } from "../config/schema.ts";
 import { StorageError } from "../storage/errors.ts";
-import { readDocument } from "./docx-read.ts";
+import { type DocumentImagesTarget, readDocument } from "./docx-read.ts";
 import { type ParsedContent, readWorkbook } from "./xlsx-read.ts";
 import { inspectZip } from "./zip-limits.ts";
 
@@ -42,6 +42,7 @@ export async function parseContent(
 	read: (maxBytes: number) => Promise<Buffer>,
 	limits: Config["limits"],
 	maxPayloadBytes: number = MAX_CACHE_PAYLOAD_BYTES,
+	documentImages?: DocumentImagesTarget,
 ): Promise<ParsedContent> {
 	let buffer: Buffer;
 	try {
@@ -68,7 +69,7 @@ export async function parseContent(
 	if (kind === "workbook") {
 		parsed = await readWorkbook(name, buffer);
 	} else if (kind === "document") {
-		parsed = await readDocument(name, buffer);
+		parsed = await readDocument(name, buffer, documentImages);
 	} else {
 		return workbookFailure(name, "unsupported content kind");
 	}
