@@ -576,8 +576,8 @@ describe("read-only content OpenAPI (04-10)", () => {
 	it("omits CORS 403 on anonymous mounts without an allow-list (option b)", async () => {
 		const { doc } = await contentDocumentOf(false);
 		const anon = contentGet(doc, "/v1/content/");
-		const codes403 = Object.values(doc.paths)
-			.flatMap((item: Json) => Object.values(item as Json))
+		const codes403 = (Object.values(doc.paths) as Json[])
+			.flatMap((item) => Object.values(item as Json))
 			.filter((op: Json) => op?.responses?.["403"] !== undefined);
 		expect(anon.responses["403"]).toBeUndefined();
 		expect(
