@@ -65,15 +65,15 @@ Milestone **v1.0**: Foundation + Collections (website forms, shipped first) + Re
 
 ### Read-only Content
 
-- [ ] **READ-01**: API consumer can read an `.xlsx` worksheet from a read mount as JSON rows, with field names from the header row
+- [x] **READ-01**: API consumer can read an `.xlsx` worksheet from a read mount as JSON rows, with field names from the header row
 - [ ] **READ-02**: Sheet responses expose only configured columns and named sheets (hidden sheets and columns never leak)
 - [ ] **READ-03**: API consumer can read a `.docx` from a read mount as Markdown (mammoth → turndown), sanitised (no `javascript:` or other unsafe link schemes)
 - [ ] **READ-04**: Deployer can choose per config whether embedded `.docx` images are dropped or inlined (with a size cap)
 - [ ] **READ-05**: API consumer can list a folder (shallow) and download files from read mounts; downloads are served as attachments with `nosniff`
-- [ ] **READ-06**: Sheets and documents are served from a MongoDB cache keyed on ETag/last-modified, refreshed after a configurable TTL (default 5 minutes) without a Drive round trip on the hot path
+- [x] **READ-06**: Sheets and documents are served from a MongoDB cache keyed on ETag/last-modified, refreshed after a configurable TTL (default 5 minutes) without a Drive round trip on the hot path
 - [ ] **READ-07**: When Drive is unavailable or a file fails to parse, the last good cached version is still served (stale-if-error)
 - [ ] **READ-08**: Concurrent requests for an expired entry trigger one Drive refresh, not many (single-flight)
-- [ ] **READ-09**: Read endpoints return `ETag` and `Cache-Control` and answer conditional requests with `304`
+- [x] **READ-09**: Read endpoints return `ETag` and `Cache-Control` and answer conditional requests with `304`
 - [ ] **READ-10**: Untrusted `.xlsx`/`.docx` are rejected before parsing when over a size or compression-ratio limit
 - [ ] **READ-11**: Operator (apiKey) can force a cache refresh for a sheet or document
 
@@ -174,15 +174,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MIRR-06 | Phase 3 | Complete |
 | MIRR-07 | Phase 3 | Complete |
 | MIRR-08 | Phase 3 | Complete |
-| READ-01 | Phase 4 | Pending |
+| READ-01 | Phase 4 | Complete |
 | READ-02 | Phase 4 | Pending |
 | READ-03 | Phase 4 | Pending |
 | READ-04 | Phase 4 | Pending |
 | READ-05 | Phase 4 | Pending |
-| READ-06 | Phase 4 | Pending |
+| READ-06 | Phase 4 | Complete |
 | READ-07 | Phase 4 | Pending |
 | READ-08 | Phase 4 | Pending |
-| READ-09 | Phase 4 | Pending |
+| READ-09 | Phase 4 | Complete |
 | READ-10 | Phase 4 | Pending |
 | READ-11 | Phase 4 | Pending |
 
