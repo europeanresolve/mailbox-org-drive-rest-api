@@ -6,6 +6,7 @@ import { stringify } from "yaml";
 import {
 	ConfigError,
 	type ConfigIssue,
+	configWarnings,
 	loadConfig,
 } from "../../src/config/load.ts";
 import {
@@ -363,3 +364,61 @@ describe("shared /v1 namespace (04-03)", () => {
 		).not.toThrow();
 	});
 });
+describe("config exposure warnings (04-03)", () => {
+	it("warns when the mirror mount is served anonymously", () => {
+		const config = loadContentDoc({
+			mounts: {
+				forms: { path: "/forms", mode: "read-write", policy: "anonymous" },
+			},
+		});
+		expect(configWarnings(config)).toEqual([
+			{ code: "mount.ANONYMOUS_MIRROR", at: "/mounts/forms/policy" },
+		]);
+	});
+
+	it("warns when the images mount is served anonymously", () => {
+		const config = loadContentDoc({
+			mounts: {
+				forms: { path: "/forms", mode: "read-write" },
+				media: { path: "/media", mode: "read-write", policy: "anonymous" },
+			},
+			images: { mount: "media" },
+		});
+		expect(configWarnings(config)).toEqual([
+			{ code: "mount.ANONYMOUS_IMAGES", at: "/mounts/media/policy" },
+		]);
+	});
+
+	it("returns both warnings when both mounts are anonymous", () => {
+		const warnings = configWarnings(
+			loadContentDoc({
+				mounts: {
+					forms: { path: "/forms", mode: "read-write", policy: "anonymous" },
+					media: { path: "/media", mode: "read-write", policy: "anonymous" },
+				},
+				images: { mount: "media" },
+			}),
+		);
+		expect(warnings).toHaveLength(2);
+		expect(warnings.map((w) => w.code).sort()).toEqual([
+			"mount.ANONYMOUS_IMAGES",
+			"mount.ANONYMOUS_MIRROR",
+		]);
+		expect(JSON.stringify(warnings)).not.toMatch(/\/forms/);
+	});
+
+	it("returns no warnings when policies are apiKey or unset", () => {
+		expect(
+			configWarnings(
+				loadContentDoc({
+					mounts: {
+						forms: { path: "/forms", mode: "read-write", policy: "apiKey" },
+						media: { path: "/media", mode: "read-write" },
+					},
+					images: { mount: "media" },
+				}),
+			),
+		).toEqual([]);
+	});
+});
+
