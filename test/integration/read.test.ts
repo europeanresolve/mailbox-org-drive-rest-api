@@ -352,6 +352,115 @@ describe("anonymous If-None-Match variants", () => {
 	});
 });
 
+
+describe("workbook sheets", () => {
+	let app: ReadApp;
+	let privateKey = "";
+
+	beforeAll(async () => {
+		privateKey = newKey();
+		app = await readApp({
+			mounts: defaultMounts,
+			keys: [{ name: "site", key: privateKey, grants: ["private:read"] }],
+		});
+		await app.put("content", "reports/budget.xlsx", await xlsxBytes([
+			{
+				name: "Summary",
+				rows: [
+					["name", "amount"],
+					["Rent", 1200],
+					["Power", 80.5],
+				],
+			},
+			{
+				name: "Q1 Übersicht",
+				rows: [
+					["note"],
+					["ok"],
+				],
+			},
+		]));
+		await app.put("private", "reports/budget.xlsx", await xlsxBytes([
+			{
+				name: "Summary",
+				rows: [
+					["name", "amount"],
+					["Rent", 1],
+				],
+			},
+		]));
+		await app.put("content", "reports/broken.xlsx", Buffer.from("bad"));
+	});
+
+	afterAll(async () => {
+		await app.close();
+	});
+
+	it("returns one sheet with its own ETag", async () => {
+		const workbook = await app.fetch("/v1/content/reports/budget.xlsx");
+		const workbookEtag = workbook.headers.get("etag");
+		const res = await app.fetch("/v1/content/reports/budget.xlsx/Summary");
+		expect(res.status).toBe(200);
+		expect(res.headers.get("etag")).not.toBe(workbookEtag);
+		const body = await res.json();
+		expect(body).toEqual({
+			name: "Summary",
+			rowCount: 2,
+			items: [
+				{ name: "Rent", amount: 1200 },
+				{ name: "Power", amount: 80.5 },
+			],
+			nextCursor: null,
+		});
+	});
+
+	it("matches sheet names with percent-encoding", async () => {
+		const res = await app.fetch("/v1/content/reports/budget.xlsx/Q1%20%C3%9Cbersicht");
+		expect(res.status).toBe(200);
+		expect((await res.json()).name).toBe("Q1 Übersicht");
+	});
+
+	it("answers 404 for an unknown sheet and 500 for corrupt workbooks", async () => {
+		const missing = await app.fetch("/v1/content/reports/budget.xlsx/Nope");
+		expect(missing.status).toBe(404);
+		const corrupt = await app.fetch("/v1/content/reports/broken.xlsx/Summary");
+		expect(corrupt.status).toBe(500);
+	});
+
+	it("caches anonymous sheets with conditional requests", async () => {
+		const first = await app.fetch("/v1/content/reports/budget.xlsx/Summary");
+		const etag = first.headers.get("etag");
+		expect(first.headers.get("cache-control")).toBe("public, max-age=300");
+		const match = await app.fetch("/v1/content/reports/budget.xlsx/Summary", {
+			headers: { "If-None-Match": etag ?? "" },
+		});
+		expect(match.status).toBe(304);
+		expect(await match.text()).toBe("");
+		expect(match.headers.get("etag")).toBe(etag);
+		const workbookEtag = (await app.fetch("/v1/content/reports/budget.xlsx")).headers.get("etag");
+		const wrong = await app.fetch("/v1/content/reports/budget.xlsx/Summary", {
+			headers: { "If-None-Match": workbookEtag ?? "" },
+		});
+		expect(wrong.status).toBe(200);
+	});
+
+	it("serves apiKey sheet mounts with private cache headers", async () => {
+		const res = await app.fetch("/v1/private/reports/budget.xlsx/Summary", {
+			headers: { Authorization: `Bearer ${privateKey}` },
+		});
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toBe("private, no-cache");
+		const etag = res.headers.get("etag");
+		const again = await app.fetch("/v1/private/reports/budget.xlsx/Summary", {
+			headers: {
+				Authorization: `Bearer ${privateKey}`,
+				"If-None-Match": etag ?? "",
+			},
+		});
+		expect(again.status).toBe(304);
+	});
+});
+
 describe("read content roles", () => {
 	it("worker serves no content routes", async () => {
 		const worker = await readApp({
