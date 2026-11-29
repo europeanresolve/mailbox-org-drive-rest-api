@@ -3,17 +3,18 @@ import { MongoClient } from "mongodb";
 import { inject } from "vitest";
 import type { Config } from "../../src/config/schema.ts";
 import { ContentCacheStore } from "../../src/content/cache-store.ts";
-import {
-	ContentError,
-	ContentService,
-} from "../../src/content/service.ts";
+import { ContentError, ContentService } from "../../src/content/service.ts";
 import type { DriveState } from "../../src/http/health.ts";
-import type { ReadOptions, StatEntry, StorageAdapter } from "../../src/storage/adapter.ts";
-import { StorageError } from "../../src/storage/errors.ts";
+import type {
+	ReadOptions,
+	StatEntry,
+	StorageAdapter,
+} from "../../src/storage/adapter.ts";
+import type { StorageError } from "../../src/storage/errors.ts";
 import { MemoryAdapter } from "../../src/storage/memory-adapter.ts";
-import { buildMounts } from "../../src/storage/mounts.ts";
-import type { ResolvedPath } from "../../src/storage/mounts.ts";
 import { openMount } from "../../src/storage/mount-view.ts";
+import type { ResolvedPath } from "../../src/storage/mounts.ts";
+import { buildMounts } from "../../src/storage/mounts.ts";
 import { STACK } from "../integration/global-setup.ts";
 import { xlsxBytes } from "./content-fixtures.ts";
 
@@ -39,8 +40,8 @@ export class InstrumentedAdapter implements StorageAdapter {
 
 	async stat(p: ResolvedPath): Promise<StatEntry> {
 		this.statCalls++;
-		if (this.statReject !== undefined) throw this.statReject;
 		await this.#statGate;
+		if (this.statReject !== undefined) throw this.statReject;
 		return this.#inner.stat(p);
 	}
 
@@ -92,9 +93,7 @@ export type CacheHarness = {
 	close: () => Promise<void>;
 };
 
-export async function cacheHarness(
-	ttlSeconds = 60,
-): Promise<CacheHarness> {
+export async function cacheHarness(ttlSeconds = 60): Promise<CacheHarness> {
 	const runId = inject("runId");
 	const dbName = `it-${runId}-cache-${harnessCounter++}`;
 	const mongo = new MongoClient(STACK.mongoUri);
@@ -107,6 +106,7 @@ export async function cacheHarness(
 	if (!built.ok) throw new Error("mount build failed");
 
 	const adapter = new InstrumentedAdapter();
+	await adapter.mkdir(built.mounts.resolve("content", ""));
 	const views = new Map([
 		["content", openMount(built.mounts, adapter, "content")],
 	]);

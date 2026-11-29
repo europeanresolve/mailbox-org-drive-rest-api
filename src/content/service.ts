@@ -9,6 +9,11 @@ import {
 	cacheId,
 } from "./cache-store.ts";
 import { CONTENT_FORMAT_VERSION, parseContent } from "./parse.ts";
+import { SingleFlight } from "./single-flight.ts";
+import {
+	driveUnreachableForStale,
+	storageUnreachableForStale,
+} from "./unreachable.ts";
 
 export type ContentErrorKind = "not-found" | "unavailable" | "upstream";
 
@@ -35,6 +40,8 @@ function mapStorageError(error: StorageError): ContentError {
 	}
 }
 
+export type ContentGetOptions = { force?: boolean };
+
 export class ContentService {
 	readonly #store: ContentCacheStore;
 	readonly #views: ReadonlyMap<string, ReadableMount | WritableMount>;
@@ -43,6 +50,7 @@ export class ContentService {
 	readonly #driveState: () => DriveState;
 	readonly #now: () => number;
 	readonly #log: { warn: (fields: object, msg: string) => void };
+	readonly #refreshFlight = new SingleFlight<CacheEntry>();
 
 	constructor(options: {
 		store: ContentCacheStore;
@@ -62,7 +70,13 @@ export class ContentService {
 		this.#log = options.log;
 	}
 
-	async get(mount: string, path: string, kind: CacheKind): Promise<CacheEntry> {
+	async get(
+		mount: string,
+		path: string,
+		kind: CacheKind,
+		options?: ContentGetOptions,
+	): Promise<CacheEntry> {
+		const force = options?.force === true;
 		const view = this.#views.get(mount);
 		if (view === undefined) throw new ContentError("not-found");
 		const ttl = this.#ttlSeconds.get(mount) ?? 300;
@@ -70,18 +84,42 @@ export class ContentService {
 		const existing = await this.#store.get(id);
 		const nowMs = this.#now();
 		if (
+			!force &&
 			existing !== null &&
 			existing.version === CONTENT_FORMAT_VERSION &&
 			nowMs - existing.checkedAt.getTime() < ttl * 1000
 		) {
 			return existing;
 		}
+		if (
+			!force &&
+			driveUnreachableForStale(this.#driveState) &&
+			existing !== null
+		) {
+			return existing;
+		}
+		return this.#refreshFlight.run(id, () =>
+			this.#refresh(mount, path, kind, id, existing, nowMs, force, view),
+		);
+	}
+
+	async #refresh(
+		mount: string,
+		path: string,
+		kind: CacheKind,
+		id: string,
+		existing: CacheEntry | null,
+		nowMs: number,
+		force: boolean,
+		view: ReadableMount | WritableMount,
+	): Promise<CacheEntry> {
 		try {
 			const stat = await view.stat(path);
 			if (stat.kind === "dir" && (kind === "workbook" || kind === "document")) {
 				throw new ContentError("not-found");
 			}
 			if (
+				!force &&
 				existing !== null &&
 				existing.validator !== null &&
 				existing.validator === stat.etag &&
@@ -119,13 +157,12 @@ export class ContentService {
 					await this.#store.removePath(mount, path);
 					throw new ContentError("not-found");
 				}
+				if (!force && storageUnreachableForStale(error) && existing !== null) {
+					return existing;
+				}
 				this.#log.warn(
-					{
-						mount,
-						err: { kind: (error as StorageError).kind },
-						drive: this.#driveState(),
-					},
-					"content storage error",
+					{ mount, err: { kind: error.kind } },
+					"content refresh failed",
 				);
 				throw mapStorageError(error);
 			}

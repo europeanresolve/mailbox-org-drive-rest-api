@@ -1,14 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it, inject } from "vitest";
 import { MongoClient } from "mongodb";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { Config } from "../../src/config/schema.ts";
-import { cacheId, ContentCacheStore } from "../../src/content/cache-store.ts";
+import { ContentCacheStore, cacheId } from "../../src/content/cache-store.ts";
 import { ContentService } from "../../src/content/service.ts";
 import { StorageError } from "../../src/storage/errors.ts";
-import { buildMounts } from "../../src/storage/mounts.ts";
 import { openMount } from "../../src/storage/mount-view.ts";
+import { buildMounts } from "../../src/storage/mounts.ts";
 import {
-	cacheHarness,
 	ContentError,
+	cacheHarness,
 	InstrumentedAdapter,
 } from "../helpers/content-cache-harness.ts";
 import { xlsxBytes } from "../helpers/content-fixtures.ts";
@@ -19,7 +19,7 @@ describe("content cache semantics", () => {
 
 	beforeAll(async () => {
 		h = await cacheHarness(60);
-		await h.seedWorkbook("reports/budget.xlsx");
+		await h.seedWorkbook("budget.xlsx");
 	});
 
 	afterAll(async () => {
@@ -29,9 +29,9 @@ describe("content cache semantics", () => {
 	it("does not stat within TTL", async () => {
 		h.adapter.statCalls = 0;
 		const t0 = h.nowMs;
-		await h.service.get("content", "reports/budget.xlsx", "workbook");
+		await h.service.get("content", "budget.xlsx", "workbook");
 		h.bumpNow(59_999);
-		await h.service.get("content", "reports/budget.xlsx", "workbook");
+		await h.service.get("content", "budget.xlsx", "workbook");
 		expect(h.nowMs - t0).toBeGreaterThanOrEqual(59_999);
 		expect(h.adapter.statCalls).toBe(1);
 	});
@@ -82,7 +82,11 @@ describe("content cache semantics", () => {
 		const stale = await cacheHarness(60);
 		try {
 			await stale.seedWorkbook("stale.xlsx");
-			const first = await stale.service.get("content", "stale.xlsx", "workbook");
+			const first = await stale.service.get(
+				"content",
+				"stale.xlsx",
+				"workbook",
+			);
 			stale.bumpNow(60_000);
 			stale.adapter.statReject = new StorageError("unavailable", "stat");
 			const got = await stale.service.get("content", "stale.xlsx", "workbook");
@@ -100,13 +104,15 @@ describe("content cache semantics", () => {
 			await shared.service.get("content", "err.xlsx", "workbook");
 			shared.bumpNow(60_000);
 			shared.adapter.statReject = new StorageError("unavailable", "stat");
+			shared.adapter.holdNextStat();
 			shared.adapter.statCalls = 0;
-			const out = await Promise.all(
-				Array.from({ length: 5 }, () =>
-					shared.service.get("content", "err.xlsx", "workbook"),
-				),
+			const waits = Array.from({ length: 5 }, () =>
+				shared.service.get("content", "err.xlsx", "workbook"),
 			);
+			await new Promise((r) => setTimeout(r, 30));
 			expect(shared.adapter.statCalls).toBe(1);
+			shared.adapter.releaseStat();
+			const out = await Promise.all(waits);
 			expect(out).toHaveLength(5);
 		} finally {
 			await shared.close();
@@ -184,14 +190,17 @@ describe("content cache semantics", () => {
 			await parse.replaceWorkbook("flip.xlsx", Buffer.from("not xlsx"));
 			parse.bumpNow(60_000);
 			parse.driveState.set("up");
-			const failed = await parse.service.get("content", "flip.xlsx", "workbook");
+			const failed = await parse.service.get(
+				"content",
+				"flip.xlsx",
+				"workbook",
+			);
 			expect(failed.failed).toBe(true);
 			expect(failed.payload).not.toEqual(good.payload);
 		} finally {
 			await parse.close();
 		}
 	});
-
 });
 
 describe("dual ContentService instances", () => {
@@ -205,6 +214,7 @@ describe("dual ContentService instances", () => {
 		});
 		if (!built.ok) throw new Error("mounts");
 		const adapter = new InstrumentedAdapter();
+		await adapter.mkdir(built.mounts.resolve("content", ""));
 		const views = new Map([
 			["content", openMount(built.mounts, adapter, "content")],
 		]);
@@ -230,7 +240,15 @@ describe("dual ContentService instances", () => {
 		const resolved = built.mounts.resolve("content", "same.xlsx");
 		await adapter.write(
 			resolved,
-			await xlsxBytes([{ name: "Summary", rows: [["a"], [1]] }]),
+			await xlsxBytes([
+				{
+					name: "Summary",
+					rows: [
+						["name", "amount"],
+						["Rent", 1],
+					],
+				},
+			]),
 		);
 		await a.get("content", "same.xlsx", "workbook");
 		clock.ms += 60_000;
@@ -239,7 +257,9 @@ describe("dual ContentService instances", () => {
 			b.get("content", "same.xlsx", "workbook"),
 		]);
 		const id = cacheId("workbook", "content", "same.xlsx");
-		const count = await db.collection("content_cache").countDocuments({ _id: id });
+		const count = await db
+			.collection<{ _id: string }>("content_cache")
+			.countDocuments({ _id: id });
 		expect(count).toBe(1);
 		await db.dropDatabase();
 		await mongo.close();
