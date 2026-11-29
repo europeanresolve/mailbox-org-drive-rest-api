@@ -10,7 +10,7 @@ A self-hostable REST API that puts a **mailbox.org Drive** (or another WebDAV st
 
 > **Unofficial project.** Not affiliated with, endorsed by or supported by mailbox.org / Heinlein Support GmbH or Open-Xchange. "mailbox.org" is used only to describe compatibility.
 
-> **Status: pre-alpha.** Collections with API keys, anonymous form submission and the spreadsheet mirror worker work; sheets, documents and files below are still planned. Anything marked planned may change. Planning artefacts live in [`.planning/`](.planning/).
+> **Status: pre-alpha.** Collections with API keys, anonymous form submission, the spreadsheet mirror worker and read-only content mounts are implemented. OIDC and object storage remain later milestones. Planning artefacts live in [`.planning/`](.planning/).
 
 ---
 
@@ -66,8 +66,11 @@ mongo:
   uri: ${MONGO_URI}
 
 mounts:
-  forms:   { path: "/Userstore/Example Service/forms",   mode: read-write }
-  content: { path: "/Userstore/Example Service/content", mode: read }
+  forms:   { path: "/Userstore/Example Service/forms",   mode: read-write }  # no policy: not served at /v1/forms
+  content:
+    path: "/Userstore/Example Service/content"
+    mode: read
+    policy: anonymous   # or apiKey (needs grant content:read)
 
 collections:
   contact:
@@ -85,13 +88,15 @@ apiKeys:
     grants: ["contact:list", "contact:get", "contact:delete"]
 ```
 
-The sheets, documents and files endpoints are planned for later phases and are not in the config yet:
+Read-only content is served per **mount** (only mounts with a `policy` are exposed):
 
 ```
-GET /v1/sheets/{sheet}                 (planned)
-GET /v1/documents/{mount}/{path}.md    (planned)
-GET /v1/files/{mount}/{path}           (planned)
+GET /v1/{mount}/           # list folder (trailing /)
+GET /v1/{mount}/{path}     # workbook, sheet, .docx, download, image
+POST /cache/refresh        # operator refresh (grant cache:refresh)
 ```
+
+Worksheet JSON: `GET /v1/{mount}/path/to/file.xlsx/{sheet-name}`. Document images: `GET /v1/{mount}/path/to/file.docx/images/{n}.{ext}`. Append `?download` for raw bytes.
 
 ## Collections
 
@@ -235,6 +240,71 @@ Bearer API keys with explicit grants (no wildcards):
 | `POST /mirror` | `mirror:rebuild` | `202` — force regeneration; optional `?collection=` for one collection. |
 
 These routes are available on **every role** that runs with a mirror block (`api`, `worker`, `all`). Documented in OpenAPI when `server.docs: true`.
+
+
+## Read-only content
+
+Mounts with a `policy` (`anonymous` or `apiKey`) expose Drive folders at `/v1/{mount}/`. A mount **without** `policy` is never served. An `apiKey` mount needs an exact grant `<mount>:read`. Operators with `cache:refresh` may `POST /cache/refresh` with `{ "mount", "path" }` to force a re-parse.
+
+### Configuration
+
+Example (see [`config/config.example.yaml`](config/config.example.yaml) for comments on cache, limits and images):
+
+```yaml
+mounts:
+  forms: { path: "/Userstore/Example Service/forms", mode: read-write }  # no policy: unserved
+  content:
+    path: "/Userstore/Example Service/content"
+    mode: read
+    policy: anonymous
+    # rateLimit: { max: 120, windowSeconds: 60 }   # per client IP (anonymous only)
+    # cors:
+    #   origins: ["https://www.example.org"]       # CORS option a: without it, any Origin → 403
+
+# cache:
+#   ttlSeconds: 300                                # default; per-mount ttlSeconds overrides
+
+# limits:
+#   maxFileBytes: 10485760
+#   maxUncompressedBytes: 104857600
+#   maxCompressionRatio: 100
+#   maxDownloadBytes: 26214400
+
+# images:
+#   mount: assets                                  # read-write; paths under
+#   # <images mount>/<source mount>/<doc path>.images/
+```
+
+Startup logs a **warning** if the `images` mount is `anonymous` (`mount.ANONYMOUS_IMAGES`), because extracted images inherit that exposure. Serving a policy on the **mirror** mount publishes every collection workbook — keep the mirror mount unserved unless that exposure is intended.
+
+### Responses and caching
+
+| Shape | Typical URL | JSON body |
+|-------|-------------|-----------|
+| Listing | `GET /v1/{mount}/folder/` | `{ items, nextCursor }` |
+| Workbook | `GET /v1/{mount}/file.xlsx` | `{ items: [{ name, rowCount, items }], nextCursor }` |
+| Sheet | `GET /v1/{mount}/file.xlsx/{sheet}` | `{ name, rowCount, items, nextCursor }` |
+| Document | `GET /v1/{mount}/file.docx` | `{ name, markdown }` |
+| Download | `GET /v1/{mount}/path?download` | `application/octet-stream` attachment with `nosniff` |
+| Image | `GET /v1/{mount}/file.docx/images/n.png` | `image/*` bytes |
+
+Every successful JSON or binary response carries `ETag` and `Cache-Control`. Send `If-None-Match` for `304`. While **Drive is unreachable**, the last good cached payload may still be served (`stale-if-error`). When Drive is up, a file that fails to parse is reported at once (HTTP `500` with a fixed error envelope, not the previous good version).
+
+**Single-flight refresh** holds **per API instance**: with one API container, one Drive refresh runs per expired cache entry; with **N** replicas, up to **N** refreshes may run for the same expiry (bounded by replica count, not request count).
+
+### Limits
+
+`limits.maxFileBytes`, `maxUncompressedBytes`, `maxCompressionRatio` and `maxDownloadBytes` are checked before parsing. Oversized archives or downloads fail with fixed error text.
+
+Beyond `limits.maxDownloadBytes`, the app does not bound memory held for **slow clients**. Deployments serving downloads from anonymous mounts should put a response-buffering or send-time-limiting reverse proxy in front.
+
+### Names and exposure
+
+Files and folders whose names are not in Unicode **NFC** form (macOS often writes NFD) appear in listings with an `error` marker and no `sheets`, and cannot be read; a request for such a name reaches the NFC-named twin when one exists, else `404`. Rename the file on the Drive to fix it.
+
+**Every sheet and column** in an `.xlsx` is exposed, including hidden sheets and columns; visibility filtering is deferred. **Embedded `.docx` images** go to a configured `images.mount` when set, else are dropped while keeping alt text in Markdown. Word **comments** and **tracked deletions** are not published. Mammoth currently leaves some `w:vanish` runs visible in Markdown (observed in plan 04-06).
+
+> **Warning:** Do not put personal data on an `anonymous` read mount. Anyone who can reach the API can read it.
 
 ## Security model
 
