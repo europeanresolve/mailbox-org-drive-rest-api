@@ -1,9 +1,9 @@
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { KeyStore } from "../auth/api-keys.ts";
+import { type KeyStore, requireGrant } from "../auth/api-keys.ts";
 import { anonymousRateLimit, originGuard } from "../collections/hardening.ts";
-import type { Config } from "../config/schema.ts";
+import type { Config, MountPolicy } from "../config/schema.ts";
 import { PROBLEM_JSON, problem } from "../http/logging.ts";
 import { parseContentAddress } from "./address.ts";
 import type { CacheEntry } from "./cache-store.ts";
@@ -45,10 +45,34 @@ function parseRequestPath(
 	return { segments, trailingSlash, download };
 }
 
+
+function cachedJson(
+	request: FastifyRequest,
+	reply: FastifyReply,
+	validator: string | null,
+	representation: string,
+	policy: MountPolicy,
+	effectiveTtl: number,
+	payload: unknown,
+) {
+	if (validator === null && typeof payload === "object") {
+		return reply.type("application/json").send(payload);
+	}
+	const etag = responseEtag(validator, representation);
+	const cc = cacheControl(policy, effectiveTtl);
+	if (etag !== undefined) reply.header("etag", etag);
+	reply.header("cache-control", cc);
+	if (ifNoneMatch(request.headers["if-none-match"], etag)) {
+		return reply.status(304).send();
+	}
+	return reply.type("application/json").send(payload);
+}
+
 async function handleContent(
 	request: FastifyRequest,
 	reply: FastifyReply,
 	mountName: string,
+	policy: MountPolicy,
 	effectiveTtl: number,
 	service: ContentService,
 ): Promise<unknown> {
@@ -78,15 +102,15 @@ async function handleContent(
 			.type("application/json")
 			.send(entry.payload);
 	}
-	const etag = responseEtag(entry.validator, "workbook");
-	const cc = cacheControl(effectiveTtl);
-	if (etag !== undefined) reply.header("etag", etag);
-	reply.header("cache-control", cc);
-	const inm = request.headers["if-none-match"];
-	if (ifNoneMatch(inm, etag)) {
-		return reply.status(304).send();
-	}
-	return reply.type("application/json").send(entry.payload);
+	return cachedJson(
+		request,
+		reply,
+		entry.validator,
+		"workbook",
+		policy,
+		effectiveTtl,
+		entry.payload,
+	);
 }
 
 export function registerContentRoutes(
@@ -97,11 +121,12 @@ export function registerContentRoutes(
 		keyStore: KeyStore;
 	},
 ): void {
-	const { config, service } = options;
+	const { config, service, keyStore } = options;
 	app.register(rateLimit, { global: false });
 
 	for (const [name, mount] of Object.entries(config.mounts)) {
-		if (mount.policy !== "anonymous") continue;
+		const policy = mount.policy;
+		if (policy === undefined) continue;
 		const effectiveTtl = mount.ttlSeconds ?? config.cache.ttlSeconds;
 
 		app.register(
@@ -115,10 +140,20 @@ export function registerContentRoutes(
 					credentials: false,
 					maxAge: 600,
 				});
-				const limited = anonymousRateLimit(scope, mount.rateLimit);
-				const routeOpts = { onRequest: limited };
+				const guard =
+					policy === "apiKey"
+						? requireGrant(keyStore, name, "read")
+						: anonymousRateLimit(scope, mount.rateLimit);
+				const routeOpts = { onRequest: guard };
 				const handler = async (request: FastifyRequest, reply: FastifyReply) =>
-					handleContent(request, reply, name, effectiveTtl, service);
+					handleContent(
+						request,
+						reply,
+						name,
+						policy,
+						effectiveTtl,
+						service,
+					);
 				scope.get("/", routeOpts, handler);
 				scope.get("/*", routeOpts, handler);
 			},

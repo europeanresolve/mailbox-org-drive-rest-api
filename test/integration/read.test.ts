@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { xlsxBytes } from "../helpers/content-fixtures.ts";
-import { type ReadApp, readApp } from "../helpers/read-app.ts";
+import { type ReadApp, newKey, readApp } from "../helpers/read-app.ts";
 
 const LOG_DENY = /reports|budget|broken|Rent/i;
 
@@ -231,15 +231,17 @@ describe("read-only content tracer", () => {
 
 describe("apiKey content mounts", () => {
 	let app: ReadApp;
-	const websiteKey = "mdra_test-site-key-0000000000000000000000";
-	const wrongKey = "mdra_wrong-key-000000000000000000000000";
+	let websiteKey = "";
+	let privateKey = "";
 
 	beforeAll(async () => {
+		websiteKey = newKey();
+		privateKey = newKey();
 		app = await readApp({
 			mounts: defaultMounts,
 			keys: [
 				{ name: "site", key: websiteKey, grants: ["content:read"] },
-				{ name: "private", key: wrongKey, grants: ["private:read"] },
+				{ name: "private", key: privateKey, grants: ["private:read"] },
 			],
 		});
 		await app.put("private", "reports/budget.xlsx", await xlsxBytes([
@@ -273,7 +275,7 @@ describe("apiKey content mounts", () => {
 
 	it("serves private mounts with private Cache-Control and no rate limit", async () => {
 		const res = await app.fetch("/v1/private/reports/budget.xlsx", {
-			headers: { Authorization: `Bearer ${wrongKey}` },
+			headers: { Authorization: `Bearer ${privateKey}` },
 		});
 		expect(res.status).toBe(200);
 		expect(res.headers.get("cache-control")).toBe("private, no-cache");
@@ -282,13 +284,13 @@ describe("apiKey content mounts", () => {
 
 	it("answers 304 on apiKey mounts when If-None-Match matches", async () => {
 		const first = await app.fetch("/v1/private/reports/budget.xlsx", {
-			headers: { Authorization: `Bearer ${wrongKey}` },
+			headers: { Authorization: `Bearer ${privateKey}` },
 		});
 		const etag = first.headers.get("etag");
 		expect(etag).toBeTruthy();
 		const res = await app.fetch("/v1/private/reports/budget.xlsx", {
 			headers: {
-				Authorization: `Bearer ${wrongKey}`,
+				Authorization: `Bearer ${privateKey}`,
 				"If-None-Match": etag ?? "",
 			},
 		});
@@ -298,7 +300,7 @@ describe("apiKey content mounts", () => {
 
 	it("requires auth for conditional requests", async () => {
 		const first = await app.fetch("/v1/private/reports/budget.xlsx", {
-			headers: { Authorization: `Bearer ${wrongKey}` },
+			headers: { Authorization: `Bearer ${privateKey}` },
 		});
 		const etag = first.headers.get("etag");
 		const res = await app.fetch("/v1/private/reports/budget.xlsx", {

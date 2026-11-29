@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { MountPolicy } from "../config/schema.ts";
 import { CONTENT_FORMAT_VERSION } from "./parse.ts";
 
 export function responseEtag(
@@ -20,9 +21,19 @@ export function ifNoneMatch(
 	etag: string | undefined,
 ): boolean {
 	if (etag === undefined || header === undefined) return false;
-	return header === etag;
+	const trimmed = header.trim();
+	if (trimmed === "") return false;
+	if (trimmed === "*") return true;
+	const tag = etag.startsWith("W/") ? etag.slice(2) : etag;
+	for (const entry of trimmed.split(",")) {
+		let candidate = entry.trim();
+		if (candidate.startsWith("W/")) candidate = candidate.slice(2);
+		if (candidate === tag) return true;
+	}
+	return false;
 }
 
-export function cacheControl(ttlSeconds: number): string {
+export function cacheControl(policy: MountPolicy, ttlSeconds: number): string {
+	if (policy === "apiKey") return "private, no-cache";
 	return `public, max-age=${ttlSeconds}`;
 }
