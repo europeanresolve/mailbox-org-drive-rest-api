@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 04
 current_phase_name: Read-only Content
 status: executing
-stopped_at: Phase 03 complete, ready to verify Phase 1
-last_updated: "2026-11-29T17:22:15.864Z"
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-11-29T17:37:28.960Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 04 execution started
-state_head: d2095db671bf23e453d4c6b64bfaa0cbb4435f49
+state_head: 8838cc92dc336dbd1589acdc48cc40aabbe8229b
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 38
-  completed_plans: 28
+  completed_plans: 30
 ---
 
 # Project State
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 ## Current Position
 
 Phase: 04 (Read-only Content) — EXECUTING
-Plan: 1 of 10
-Status: Executing Phase 04
+Plan: 3 of 10
+Status: Ready to execute
 Last activity: 2026-11-29 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
@@ -83,6 +83,8 @@ Progress: [█████░░░░░] 50%
 | Phase 03 P05 | 23min | 3 tasks | 10 files |
 | Phase 03 P07 | 5min | 3 tasks | 8 files |
 | Phase 03 P08 | 10min | 3 tasks | 8 files |
+| Phase 04 P01 | 45min | 2 tasks | 17 files |
+| Phase 04-read-only-content P02 | 35min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -136,6 +138,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-08: Mirror operator OpenAPI paths use fixed entries like /health when mirror is configured
 - [Phase 03]: ArrayField.position indexes the last main column before an array property
 - [Phase 03]: contentHash hashes model JSON with MIRROR_FORMAT_VERSION, not xlsx bytes
+- [Phase 04]: 04-01: config keys A, per-mount cors, buffered MountView.read downloads
 
 ### Pending Todos
 
@@ -159,6 +162,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-23T09:54:29.524Z
-Stopped at: Phase 03 complete, ready to verify Phase 1
-Resume file: .planning/phases/04-read-only-content/04-CONTEXT.md
+Last session: 2026-11-29T17:29:55.318Z
+Stopped at: Completed 04-01-PLAN.md
+Resume file: None
