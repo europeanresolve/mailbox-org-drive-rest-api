@@ -84,12 +84,17 @@ async function handleContent(
 		parsed.download,
 	);
 	if (address === null) return reject(reply, 404);
-	if (address.kind !== "workbook" && address.kind !== "sheet") {
+	if (
+		address.kind !== "workbook" &&
+		address.kind !== "sheet" &&
+		address.kind !== "document"
+	) {
 		return reject(reply, 404);
 	}
+	const cacheKind = address.kind === "document" ? "document" : "workbook";
 	let entry: CacheEntry;
 	try {
-		entry = await service.get(mountName, address.path, "workbook");
+		entry = await service.get(mountName, address.path, cacheKind);
 	} catch (error) {
 		if (error instanceof ContentError) {
 			return sendContentProblem(reply, error);
@@ -103,12 +108,12 @@ async function handleContent(
 			.type("application/json")
 			.send(entry.payload);
 	}
-	if (address.kind === "workbook") {
+	if (address.kind === "workbook" || address.kind === "document") {
 		return cachedJson(
 			request,
 			reply,
 			entry.validator,
-			"workbook",
+			address.kind === "document" ? "markdown" : "workbook",
 			policy,
 			effectiveTtl,
 			entry.payload,

@@ -126,7 +126,7 @@ export class ContentService {
 				? (path.split("/").at(-1) ?? path)
 				: path;
 			const parsed = await parseContent(
-				kind === "workbook" ? "workbook" : "workbook",
+				kind === "document" ? "document" : "workbook",
 				fileName,
 				(max) => view.read(path, { maxBytes: max }),
 				this.#limits,
