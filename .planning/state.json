@@ -21,13 +21,13 @@
     {
       "number": "4",
       "name": "Read-only Content",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 4 of 4 · executing"
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 1 of 4 · 75% · ready to verify"
   },
-  "updated_at": "2026-11-29T17:37:28.415Z"
+  "updated_at": "2026-11-29T21:01:19.230Z"
 }

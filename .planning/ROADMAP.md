@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 1: Foundations, OX Spike and Storage Layer** - Local stack, CI, fail-fast config, PII-free logs, WebDAV compatibility matrix, and a path-safe StorageAdapter
 - [x] **Phase 2: Collections, Access Policy and Anonymous Hardening** - Config-defined collections with strict validation, CRUD, default-deny policy, API keys, and abuse-resistant anonymous form submission (completed 2026-11-22)
 - [x] **Phase 3: Mirror Worker** - Debounced, single-writer, formula-safe `.xlsx` mirror per collection with recovery and operator status (completed 2026-11-29)
-- [ ] **Phase 4: Read-only Content** - Sheets as JSON, `.docx` as Markdown and file downloads from an ETag-validated cache with stale-if-error
+- [x] **Phase 4: Read-only Content** - Sheets as JSON, `.docx` as Markdown and file downloads from an ETag-validated cache with stale-if-error (completed 2026-11-29)
 
 ## Phase Details
 
@@ -103,7 +103,7 @@ Plans (listed in wave order):
   3. API consumer can list a folder (shallow) and download files from read mounts, and downloads arrive as attachments with `nosniff`
   4. Repeated reads of a sheet or document are served from the MongoDB cache with no Drive round trip until the TTL (default 5 minutes) expires; many concurrent requests for an expired entry cause one Drive refresh; every read returns `ETag` and `Cache-Control` and answers a matching conditional request with `304`; and while Drive is down the last good version is still served, while a file that fails to parse is reported at once
   5. An `.xlsx` or `.docx` over the size or compression-ratio limit is rejected before parsing, and an Operator with an API key can force a cache refresh for a sheet or document
-**Plans:** 10/10 plans executed
+**Plans:** 10/10 plans complete
 
 Plans (listed in wave order):
 - [x] 04-01-PLAN.md — Tracer: config contract, anonymous mount, .xlsx as JSON through the MongoDB cache, ETag/304/Cache-Control, TTL expiry, role matrix (wave 1)
@@ -127,4 +127,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundations, OX Spike and Storage Layer | 12/12 | In Progress | - |
 | 2. Collections, Access Policy and Anonymous Hardening | 8/8 | Complete    | 2026-11-22 |
 | 3. Mirror Worker | 8/8 | Complete    | 2026-11-29 |
-| 4. Read-only Content | 10/10 | In Progress |  |
+| 4. Read-only Content | 10/10 | Complete    | 2026-11-29 |
