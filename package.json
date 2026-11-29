@@ -10,7 +10,7 @@
 	"packageManager": "pnpm@12.21.0",
 	"scripts": {
 		"test": "vitest run --project unit",
-		"test:integration": "vitest run --project integration",
+		"test:integration": "vitest run --project integration --maxWorkers=1 --fileParallelism=false",
 		"stack:up": "docker compose up -d --wait",
 		"stack:down": "docker compose down -v",
 		"lint": "biome ci .",

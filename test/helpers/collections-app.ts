@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -81,8 +81,6 @@ function expectMkcol(status: number): void {
 	}
 }
 
-let counter = 0;
-
 /**
  * Starts the real composition root (`start()`) from a generated config.yaml,
  * against its own MongoDB database on the Compose stack, and drops that
@@ -93,7 +91,8 @@ export async function collectionsApp(
 ): Promise<CollectionsApp> {
 	const runId = inject("runId");
 	const scratch = mkdtempSync(join(tmpdir(), "snook-collections-"));
-	const dbName = options.dbName ?? `it-${runId}-collections-${counter++}`;
+	const dbName =
+		options.dbName ?? `it-${runId}-collections-${randomUUID().slice(0, 8)}`;
 	const mongoUri = `${STACK.mongoUri}/${dbName}`;
 	const role = options.role ?? "api";
 	const useMirrorMount = options.mirror === true;

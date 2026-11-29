@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -78,12 +78,11 @@ async function mkcolPath(folder: string, rel: string): Promise<void> {
 	}
 }
 
-let counter = 0;
-
 export async function readApp(options: ReadAppOptions): Promise<ReadApp> {
 	const runId = inject("runId");
 	const scratch = mkdtempSync(join(tmpdir(), "snook-read-"));
-	const dbName = options.dbName ?? `it-${runId}-read-${counter++}`;
+	const dbName =
+		options.dbName ?? `it-${runId}-read-${randomUUID().slice(0, 8)}`;
 	const mongoUri = `${STACK.mongoUri}/${dbName}`;
 	const role = options.role ?? "api";
 	const base = `/run-${runId}/c-${dbName}`;
