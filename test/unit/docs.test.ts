@@ -473,6 +473,175 @@ describe("mirror operator OpenAPI (03-08)", () => {
 	});
 });
 
+function writeContentDocsConfig(
+	corsOnAnonymous: boolean,
+): ReturnType<typeof loadConfig> {
+	const dir = mkdtempSync(join(tmpdir(), "snook-docs-content-"));
+	try {
+		const file = join(dir, "config.yaml");
+		writeFileSync(
+			file,
+			stringify({
+				server: { docs: true },
+				mongo: { uri: "mongodb://127.0.0.1:1/docs" },
+				storage: {
+					webdav: {
+						url: "http://localhost:8080",
+						username: "u",
+						password: "p",
+					},
+				},
+				mounts: {
+					content: {
+						path: "/content",
+						mode: "read",
+						policy: "anonymous",
+						...(corsOnAnonymous
+							? { cors: { origins: ["https://www.example.org"] } }
+							: {}),
+					},
+					private: {
+						path: "/private",
+						mode: "read",
+						policy: "apiKey",
+					},
+					forms: { path: "/forms", mode: "read-write" },
+				},
+			}),
+		);
+		return loadConfig({ CONFIG_FILE: file });
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+async function contentDocumentOf(
+	corsOnAnonymous = true,
+): Promise<{ doc: Json }> {
+	const config = writeContentDocsConfig(corsOnAnonymous);
+	const db = new MongoClient(config.mongo.uri).db();
+	const app = buildApp({
+		logger: { level: "silent" },
+		checks: { mongoPing: async () => {}, driveState: () => "up" },
+		collections: { config, db },
+		docs: config.server.docs,
+	});
+	try {
+		const res = await app.inject({ method: "GET", url: "/docs/json" });
+		expect(res.statusCode).toBe(200);
+		return { doc: res.json() as Json };
+	} finally {
+		await app.close();
+	}
+}
+
+function contentGet(doc: Json, path: string): Json {
+	return doc.paths[path]?.get;
+}
+
+describe("read-only content OpenAPI (04-10)", () => {
+	it("documents served mounts and POST /cache/refresh, not unserved mounts", async () => {
+		const { doc } = await contentDocumentOf();
+		expect(doc.paths["/v1/content/"]?.get).toBeDefined();
+		expect(doc.paths["/v1/content/{path}"]?.get).toBeDefined();
+		expect(doc.paths["/v1/private/"]?.get).toBeDefined();
+		expect(doc.paths["/v1/private/{path}"]?.get).toBeDefined();
+		expect(doc.paths["/v1/forms"]).toBeUndefined();
+		expect(doc.paths["/v1/forms/"]).toBeUndefined();
+		expect(doc.paths["/cache/refresh"]?.post).toBeDefined();
+	});
+
+	it("applies policy-specific security and error responses on content GET", async () => {
+		const { doc } = await contentDocumentOf(true);
+		const anon = contentGet(doc, "/v1/content/");
+		expect(anon.security).toEqual([]);
+		expect(anon.responses["401"]).toBeUndefined();
+		expect(anon.responses["429"]).toBeDefined();
+		expect(anon.responses["403"]).toBeDefined();
+
+		const anonPath = contentGet(doc, "/v1/content/{path}");
+		const pathParam = anonPath.parameters?.find(
+			(p: Json) => p.name === "path" && p.in === "path",
+		);
+		expect(pathParam?.required).toBe(true);
+		expect(String(pathParam?.description ?? "")).toMatch(/\/|\.xlsx|\.docx/i);
+
+		const keyed = contentGet(doc, "/v1/private/");
+		expect(keyed.security).toEqual([{ bearerAuth: [] }]);
+		expect(keyed.responses["401"]).toBeDefined();
+		expect(keyed.responses["403"]).toBeDefined();
+		expect(keyed.responses["429"]).toBeUndefined();
+	});
+
+	it("omits CORS 403 on anonymous mounts without an allow-list (option b)", async () => {
+		const { doc } = await contentDocumentOf(false);
+		const anon = contentGet(doc, "/v1/content/");
+		const codes403 = Object.values(doc.paths)
+			.flatMap((item: Json) => Object.values(item as Json))
+			.filter((op: Json) => op?.responses?.["403"] !== undefined);
+		expect(anon.responses["403"]).toBeUndefined();
+		expect(
+			codes403.some(
+				(op: Json) =>
+					op?.security?.length === 0 && op?.responses?.["403"] !== undefined,
+			),
+		).toBe(false);
+	});
+
+	it("documents download, JSON oneOf, binary media types, and status codes", async () => {
+		const { doc } = await contentDocumentOf();
+		const get = contentGet(doc, "/v1/content/{path}");
+		const download = get.parameters?.find((p: Json) => p.name === "download");
+		expect(download?.in).toBe("query");
+		const ok = get.responses["200"];
+		expect(ok.content["application/json"].schema.oneOf).toEqual(
+			expect.arrayContaining([
+				{ $ref: "#/components/schemas/Listing" },
+				{ $ref: "#/components/schemas/Workbook" },
+				{ $ref: "#/components/schemas/Sheet" },
+				{ $ref: "#/components/schemas/Document" },
+			]),
+		);
+		expect(ok.content["application/octet-stream"]).toBeDefined();
+		expect(ok.content["image/*"]).toBeDefined();
+		for (const code of ["304", "404", "500", "502", "503"]) {
+			expect(get.responses[code], code).toBeDefined();
+		}
+		expect(get.responses["500"].content["application/json"].schema).toEqual({
+			$ref: "#/components/schemas/ContentFailure",
+		});
+	});
+
+	it("documents POST /cache/refresh with a closed body", async () => {
+		const { doc } = await contentDocumentOf();
+		const refresh = doc.paths["/cache/refresh"]?.post;
+		expect(refresh.security).toEqual([{ bearerAuth: [] }]);
+		const schema =
+			refresh.requestBody.content["application/json"].schema.properties;
+		expect(Object.keys(schema).sort()).toEqual(["mount", "path"]);
+		expect(refresh.requestBody.content["application/json"].schema).toMatchObject({
+			type: "object",
+			additionalProperties: false,
+			required: ["mount", "path"],
+			properties: {
+				mount: { type: "string" },
+				path: { type: "string" },
+			},
+		});
+		for (const code of ["200", "400", "401", "403", "404", "500", "503"]) {
+			expect(refresh.responses[code], code).toBeDefined();
+		}
+	});
+
+	it("omits content paths when no mount has a policy", async () => {
+		const { doc } = await documentOf({ docs: true }, null, false);
+		for (const path of Object.keys(doc.paths)) {
+			expect(path).not.toMatch(/^\/v1\/(content|private)/);
+		}
+		expect(doc.paths["/cache/refresh"]).toBeUndefined();
+	});
+});
+
 describe("GET /docs", () => {
 	it("serves the UI as text/html", async () => {
 		const app = docsApp({ docs: true });
