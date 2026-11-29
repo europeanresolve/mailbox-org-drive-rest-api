@@ -492,22 +492,25 @@ See **Security (docx → Markdown and files)** above. `security_enforcement: tru
 | A4 | Disallow `tel:` links | Security | Product wants click-to-call |
 | A5 | turndown 7.2.5 SUS flag is false positive (legitimate package) | Package audit | Supply-chain review delay |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Multi-replica single-flight**  
+1. **Multi-replica single-flight** (RESOLVED)  
    - What we know: `MirrorLease` exists for mirror writer.  
    - Gap: Whether read refresh needs cross-host lease on day one.  
-   - Recommendation: In-process Map first; add Mongo lease if `ROLE=all` multi-replica tests show duplicate refreshes.
+   - Recommendation: In-process Map first; add Mongo lease if `ROLE=all` multi-replica tests show duplicate refreshes.  
+   - Resolution: plan 04-04 uses an in-process `SingleFlight` keyed by cache id (D-22, planner discretion). The guarantee is one Drive refresh per expired entry per API instance, which is one refresh in the supported deployment (one API container, ROLE api or all). A MirrorLease-style Mongo lease is the recorded upgrade, named in a `shortcut:` comment in `src/content/single-flight.ts`.
 
-2. **OpenAPI for wildcard mount paths**  
+2. **OpenAPI for wildcard mount paths** (RESOLVED)  
    - What we know: Collections use config-driven OpenAPI (`docs.ts`).  
    - Gap: Dynamic `/{mount}/*` documentation.  
-   - Recommendation: Fixed path templates + description; optional `x-mount` extension.
+   - Recommendation: Fixed path templates + description; optional `x-mount` extension.  
+   - Resolution: plan 04-10 emits two fixed templates per served mount, `/v1/<mount>/` and `/v1/<mount>/{path}`, with a path description and no `x-mount` extension.
 
-3. **Parser version constant**  
+3. **Parser version constant** (RESOLVED)  
    - What we know: Mirror uses `MIRROR_FORMAT_VERSION = 1` [VERIFIED: src/mirror/workbook.ts:16].  
    - Gap: Separate `CONTENT_PARSER_VERSION` for cache invalidation.  
-   - Recommendation: Bump on parser semantic changes.
+   - Recommendation: Bump on parser semantic changes.  
+   - Resolution: plan 04-01 adds `CONTENT_FORMAT_VERSION = 1` in `src/content/parse.ts`, stored on every cache entry; an entry with another version is re-parsed even when the Drive ETag is unchanged. It is bumped when parser output changes after a release.
 
 ## Sources
 
