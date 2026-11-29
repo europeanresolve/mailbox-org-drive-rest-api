@@ -13,15 +13,13 @@ describe("folder listings", () => {
 				rows: [
 					["name", "amount"],
 					["Rent", 100],
+					["Power", 50],
 				],
 			},
 			{
 				name: "Hidden",
 				state: "veryHidden",
-				rows: [
-					["k"],
-					["v"],
-				],
+				rows: [["k"], ["v"]],
 			},
 		]);
 
@@ -60,18 +58,24 @@ describe("folder listings", () => {
 		await app.put("content", "reports/broken.xlsx", Buffer.from("not xlsx"));
 		await app.put("content", "reports/notes.txt", Buffer.from("hello"));
 		await app.put("content", "reports/.lock", Buffer.from(""));
-		await app.put("content", "reports/archive/placeholder.txt", Buffer.from("x"));
+		await app.put(
+			"content",
+			"reports/archive/placeholder.txt",
+			Buffer.from("x"),
+		);
 		await app.put("content", "empty/keep.txt", Buffer.from("x"));
 		await app.put("content", "contacts.xlsx", await contacts());
 		await app.put(
+			"content",
 			"names/M\u00fcller.xlsx",
 			await xlsxBytes([{ name: "A", rows: [["x"], [1]] }]),
 		);
 		await app.put(
+			"content",
 			"names/Mu\u0308ller.xlsx",
 			await xlsxBytes([{ name: "B", rows: [["y"], [2]] }]),
 		);
-		await app.put("names/Gru\u0308n.txt", Buffer.from("nfd only"));
+		await app.put("content", "names/Gru\u0308n.txt", Buffer.from("nfd only"));
 	}, 120_000);
 
 	afterAll(async () => {
@@ -107,13 +111,13 @@ describe("folder listings", () => {
 		expect(names).toEqual([
 			".lock",
 			"archive",
-			"budget.xlsx",
 			"broken.xlsx",
+			"budget.xlsx",
 			"notes.txt",
 		]);
 		const budgetItem = body.items.find((i) => i.name === "budget.xlsx");
 		expect(budgetItem?.sheets).toEqual([
-			{ name: "Summary", rowCount: 1 },
+			{ name: "Summary", rowCount: 2 },
 			{ name: "Hidden", rowCount: 1 },
 		]);
 		const broken = body.items.find((i) => i.name === "broken.xlsx");
@@ -181,9 +185,7 @@ describe("folder listings", () => {
 		const empty = await app.fetch("/v1/content/vacant/");
 		expect(empty.status).toBe(200);
 		expect(await empty.json()).toEqual({ items: [], nextCursor: null });
-		expect(
-			(await app.fetch("/v1/content/nowhere/")).status,
-		).toBe(404);
+		expect((await app.fetch("/v1/content/nowhere/")).status).toBe(404);
 	});
 
 	it("refresh updates listing after Drive changes and stale workbook etag", async () => {
@@ -242,18 +244,20 @@ describe("folder listings", () => {
 		const r2 = await app.fetch("/v1/live/");
 		const body2 = (await r2.json()) as { items: { name: string }[] };
 		expect(body2.items.map((i) => i.name)).toContain("fresh.txt");
+		const etag2 = r2.headers.get("etag");
+		expect(etag2).not.toBe(etag1);
 		const r3 = await app.fetch("/v1/live/");
-		expect(r3.headers.get("etag")).toBe(etag1);
+		expect(r3.headers.get("etag")).toBe(etag2);
 		const before = await app.db
-			.collection<{ checkedAt: Date }>("content_cache")
+			.collection<{ _id: string; checkedAt: Date }>("content_cache")
 			.findOne({ _id: "listing:live:" });
 		const r4 = await app.fetch("/v1/live/");
 		const after = await app.db
-			.collection<{ checkedAt: Date }>("content_cache")
+			.collection<{ _id: string; checkedAt: Date }>("content_cache")
 			.findOne({ _id: "listing:live:" });
 		expect(after?.checkedAt.getTime()).toBeGreaterThanOrEqual(
 			before?.checkedAt.getTime() ?? 0,
 		);
-		expect(r4.headers.get("etag")).toBe(etag1);
+		expect(r4.headers.get("etag")).toBe(etag2);
 	}, 60_000);
 });

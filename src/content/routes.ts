@@ -28,8 +28,11 @@ function parseRequestPath(
 	if (!pathOnly.startsWith(prefix)) return null;
 	let rest = pathOnly.slice(prefix.length);
 	if (rest.startsWith("/")) rest = rest.slice(1);
-	const trailingSlash = rest.endsWith("/") && rest.length > 0;
+	let trailingSlash = rest.endsWith("/") && rest.length > 0;
 	if (trailingSlash) rest = rest.slice(0, -1);
+	else if (rest.length === 0 && pathOnly.endsWith("/")) {
+		trailingSlash = true;
+	}
 	const segments: string[] = [];
 	if (rest.length > 0) {
 		for (const part of rest.split("/")) {
@@ -68,6 +71,35 @@ function cachedJson(
 	return reply.type("application/json").send(payload);
 }
 
+async function serveListing(
+	request: FastifyRequest,
+	reply: FastifyReply,
+	mountName: string,
+	policy: MountPolicy,
+	effectiveTtl: number,
+	service: ContentService,
+	listPath: string,
+): Promise<unknown> {
+	let entry: CacheEntry;
+	try {
+		entry = await service.get(mountName, listPath, "listing");
+	} catch (error) {
+		if (error instanceof ContentError) {
+			return sendContentProblem(reply, error);
+		}
+		throw error;
+	}
+	return cachedJson(
+		request,
+		reply,
+		entry.validator,
+		"listing",
+		policy,
+		effectiveTtl,
+		entry.payload,
+	);
+}
+
 async function handleContent(
 	request: FastifyRequest,
 	reply: FastifyReply,
@@ -84,6 +116,46 @@ async function handleContent(
 		parsed.download,
 	);
 	if (address === null) return reject(reply, 404);
+
+	if (address.kind === "listing") {
+		return serveListing(
+			request,
+			reply,
+			mountName,
+			policy,
+			effectiveTtl,
+			service,
+			address.path,
+		);
+	}
+
+	if (address.kind === "file") {
+		try {
+			const stat = await service.stat(mountName, address.path);
+			if (stat.kind === "dir") {
+				return serveListing(
+					request,
+					reply,
+					mountName,
+					policy,
+					effectiveTtl,
+					service,
+					address.path,
+				);
+			}
+		} catch (error) {
+			if (error instanceof ContentError) {
+				return sendContentProblem(reply, error);
+			}
+			throw error;
+		}
+		return reject(reply, 404);
+	}
+
+	if (address.kind === "image") {
+		return reject(reply, 404);
+	}
+
 	if (
 		address.kind !== "workbook" &&
 		address.kind !== "sheet" &&

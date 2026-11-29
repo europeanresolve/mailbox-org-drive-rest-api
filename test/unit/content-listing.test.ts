@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
-import type { StatEntry } from "../../src/storage/adapter.ts";
 import {
 	extensionOf,
 	listingItem,
 	listingValidator,
 } from "../../src/content/listing.ts";
+import type { StatEntry } from "../../src/storage/adapter.ts";
 
 function child(
 	name: string,
 	kind: "file" | "dir",
 	etag: string | null = '"a"',
 ): StatEntry {
-	return { name, kind, size: kind === "dir" ? 0 : 100, etag, lastModified: null };
+	return {
+		name,
+		kind,
+		size: kind === "dir" ? 0 : 100,
+		etag,
+		lastModified: null,
+	};
 }
 
 describe("extensionOf", () => {
