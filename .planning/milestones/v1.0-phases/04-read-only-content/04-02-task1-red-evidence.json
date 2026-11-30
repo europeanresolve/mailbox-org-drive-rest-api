@@ -1,0 +1,10 @@
+{
+  "command": "pnpm exec vitest run --project unit test/unit/content-config.test.ts --reporter=tap-flat",
+  "exitCode": 1,
+  "output": "TAP version 13\n1..4\nnot ok 1 - test/unit/content-config.test.ts > content config grants > accepts mount read grants, cache:refresh and mirror:status # time=21.98ms\n    ---\n    error:\n        name: \"ConfigError\"\n        message: \"invalid configuration: 3 issue(s)\"\n    at: \"/Users/serhiy/orca/workspaces/mailbox-org-drive-rest-api/snook/src/config/load.ts:544:31\"\n    ...\nok 2 - test/unit/content-config.test.ts > content config grants > rejects unknown mounts and non-read mount grants # time=3.90ms\nok 3 - test/unit/content-config.test.ts > content config defaults and bounds > applies cache, limits and mount rateLimit defaults # time=4.27ms\nok 4 - test/unit/content-config.test.ts > content config defaults and bounds > reports schema issues for out-of-range ttl and zero limits # time=6.32ms",
+  "targetTest": "test/unit/content-config.test.ts > content config grants > accepts mount read grants, cache:refresh and mirror:status",
+  "targetFile": "test/unit/content-config.test.ts",
+  "expected": "config loads with content:read, private:read, cache:refresh, mirror:status grants",
+  "actual": "ConfigError: invalid configuration: 3 issue(s) — mount read and cache:refresh grants rejected",
+  "semanticAssessment": "Target test fails because apiKeyIssues does not yet allow mount :read grants or cache:refresh; intentional RED."
+}

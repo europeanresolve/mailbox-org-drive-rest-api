@@ -1,20 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 1
-current_phase_name: Foundations, OX Spike and Storage Layer
-status: verifying
+status: Awaiting next milestone
 stopped_at: Phase 04 complete, ready to verify Phase 1
-last_updated: "2026-11-30T13:24:37.768Z"
+last_updated: "2026-11-30T13:26:11.855Z"
 last_activity: 2026-11-30
-last_activity_desc: Phase 04 complete, transitioned to Phase 1
-state_head: bbcd569ac84e54ecf57c245bc81140952dad0c1d
+last_activity_desc: Milestone v1.0 completed and archived
+state_head: a1700230f1a6c081d4ab5c963e10ab7fbbd0ce46
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 38
   completed_plans: 38
-  percent: 75
+current_phase: 1
+current_phase_name: Foundations, OX Spike and Storage Layer
 ---
 
 # Project State
@@ -28,12 +27,10 @@ See: .planning/PROJECT.md (updated 2026-11-21)
 
 ## Current Position
 
-Phase: 1 — Foundations, OX Spike and Storage Layer
-Plan: 12
-Status: Phase complete — ready for verification
-Last activity: 2026-11-30 — Phase 04 complete, transitioned to Phase 1
-
-Progress: [████████░░] 75%
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-30 — Milestone v1.0 completed and archived
 
 ## Performance Metrics
 
@@ -185,3 +182,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 Last session: 2026-11-29T20:43:34.849Z
 Stopped at: Phase 04 complete, ready to verify Phase 1
 Resume file: None
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

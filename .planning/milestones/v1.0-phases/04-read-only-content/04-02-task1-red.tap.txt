@@ -1,0 +1,12 @@
+TAP version 13
+1..4
+not ok 1 - test/unit/content-config.test.ts > content config grants > accepts mount read grants, cache:refresh and mirror:status # time=21.98ms
+    ---
+    error:
+        name: "ConfigError"
+        message: "invalid configuration: 3 issue(s)"
+    at: "/Users/serhiy/orca/workspaces/mailbox-org-drive-rest-api/snook/src/config/load.ts:544:31"
+    ...
+ok 2 - test/unit/content-config.test.ts > content config grants > rejects unknown mounts and non-read mount grants # time=3.90ms
+ok 3 - test/unit/content-config.test.ts > content config defaults and bounds > applies cache, limits and mount rateLimit defaults # time=4.27ms
+ok 4 - test/unit/content-config.test.ts > content config defaults and bounds > reports schema issues for out-of-range ttl and zero limits # time=6.32ms

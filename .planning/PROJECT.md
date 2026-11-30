@@ -4,6 +4,14 @@
 
 A generic, self-hostable REST API that stores JSON records (mirrored to `.xlsx`), serves `.xlsx` sheets as JSON and `.docx` documents as Markdown, all backed by a mailbox.org Drive over WebDAV. It is for small organisations that already keep everything in mailbox.org Drive and cannot maintain a CMS or a separate storage service. The first adopter is a European civil-society non-profit whose website needs forms and Drive-edited content.
 
+## Current State
+
+v1.0 MVP shipped 2026-11-30 (phases 1-4, 38 plans): collections write path, `.xlsx` mirror, read-only sheets/documents/files with ETag cache. Closed as an override: phases 1-3 verification reports are missing or stale and no v1.0 milestone audit was run.
+
+## Next Milestone Goals
+
+v2.0: OIDC/JWT and role-based policies, `.docx` image extraction, GDPR erasure endpoint, webhooks / change feed.
+
 ## Core Value
 
 Staff keep working in the Drive they already use, and developers get a safe, fast JSON API on top of it.
@@ -14,25 +22,27 @@ Staff keep working in the Drive they already use, and developers get a safe, fas
 
 ### Validated
 
-(None yet — ship to validate)
+Shipped in v1.0 (2026-11-30):
+
+- ✓ Config from file plus environment variables; fail fast with clear errors
+- ✓ WebDAV adapter behind a `StorageAdapter` interface: list, stat (ETag, last-modified, size), read, write, create folder; retries with backoff; mount boundaries enforced; path traversal blocked
+- ✓ Allow-listed mounts (named folder + `read` / `read-write` mode)
+- ✓ Collections: create, list (paginated, filters on indexed fields), get, replace, patch, delete; records validated against the collection's JSON Schema; server-generated UUID plus `createdAt` / `updatedAt`
+- ✓ `.xlsx` mirror: debounced, single-writer regeneration after changes; columns derived from schema or mapped in config; atomic writes (upload to temp name, then move)
+- ✓ Access policies per collection and per operation: `anonymous` or `apiKey` (hashed keys)
+- ✓ Hardened anonymous endpoints: payload size limits, schema validation, rate limits (Kong reference config in `deploy/`, `@fastify/rate-limit` fallback)
+- ✓ Sheets: an `.xlsx` worksheet as JSON rows (header row gives field names), cached and refreshed by ETag
+- ✓ Documents: `.docx` → Markdown, cached per ETag; embedded images dropped or inlined (config choice)
+- ✓ Files: list folders and download files from read mounts
+- ✓ HTTP caching: ETag / `Cache-Control` on read endpoints
+- ✓ OpenAPI at `/docs`; `/health` and `/ready`
+- ✓ Structured logs (pino) with no personal data
+- ✓ Local dev stack: Docker Compose with MongoDB and a local WebDAV server; integration tests run against it, never a real Drive
+- ✓ CI: lint, typecheck, unit and integration tests, container image build
 
 ### Active
 
-- [ ] Config from file plus environment variables; fail fast with clear errors
-- [ ] WebDAV adapter behind a `StorageAdapter` interface: list, stat (ETag, last-modified, size), read, write, create folder; retries with backoff; mount boundaries enforced; path traversal blocked
-- [ ] Allow-listed mounts (named folder + `read` / `read-write` mode)
-- [ ] Collections: create, list (paginated, filters on indexed fields), get, replace, patch, delete; records validated against the collection's JSON Schema; server-generated UUID plus `createdAt` / `updatedAt`
-- [ ] `.xlsx` mirror: debounced, single-writer regeneration after changes; columns derived from schema or mapped in config; atomic writes (upload to temp name, then move)
-- [ ] Access policies per collection and per operation: `anonymous` or `apiKey` (hashed keys)
-- [ ] Hardened anonymous endpoints: payload size limits, schema validation, rate limits (Kong reference config in `deploy/`, `@fastify/rate-limit` fallback)
-- [ ] Sheets: an `.xlsx` worksheet as JSON rows (header row gives field names), cached and refreshed by ETag
-- [ ] Documents: `.docx` → Markdown, cached per ETag; embedded images dropped or inlined (config choice)
-- [ ] Files: list folders and download files from read mounts
-- [ ] HTTP caching: ETag / `Cache-Control` on read endpoints
-- [ ] OpenAPI at `/docs`; `/health` and `/ready`
-- [ ] Structured logs (pino) with no personal data
-- [ ] Local dev stack: Docker Compose with MongoDB and a local WebDAV server; integration tests run against it, never a real Drive
-- [ ] CI: lint, typecheck, unit and integration tests, container image build
+(None — define with `/gsd-new-milestone`)
 
 ### Out of Scope
 
