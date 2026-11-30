@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fetchMirror, waitUntil } from "../helpers/mirror.ts";
+import { fetchMirror, readRows, waitUntil } from "../helpers/mirror.ts";
 import { newKey, type ReadApp, readApp } from "../helpers/read-app.ts";
 
 const collections = {
@@ -79,7 +79,9 @@ describe("mirror workbook read", () => {
 		await waitUntil(
 			async () => {
 				const file = await fetchMirror(app.folders.forms ?? "", "contact.xlsx");
-				return file !== null && file.length > 0;
+				// Header plus both records: an earlier debounced upload can hold only one.
+				if (file === null || file.length === 0) return false;
+				return (await readRows(file, "contact")).rows.length >= 3;
 			},
 			30_000,
 			50,

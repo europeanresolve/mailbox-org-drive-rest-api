@@ -18,13 +18,7 @@ export default defineConfig({
 					// parallel integration files (duplicate harness dbNames / stray mirror writes).
 					fileParallelism: false,
 					maxWorkers: 1,
-					minWorkers: 1,
 					pool: "forks",
-					poolOptions: {
-						forks: {
-							singleFork: true,
-						},
-					},
 					sequence: {
 						concurrent: false,
 						hooks: "stack",
