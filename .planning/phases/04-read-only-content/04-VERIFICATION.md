@@ -1,155 +1,130 @@
 ---
 phase: 04-read-only-content
-verified: 2026-11-29T21:01:00Z
+verified: 2026-11-30T13:30:00Z
 status: passed
 score: 5/5 must-haves verified
-covered_files: [".planning/phases/04-read-only-content/04-01-PLAN.md", ".planning/phases/04-read-only-content/04-01-SUMMARY.md", ".planning/phases/04-read-only-content/04-02-PLAN.md", ".planning/phases/04-read-only-content/04-02-SUMMARY.md", ".planning/phases/04-read-only-content/04-03-PLAN.md", ".planning/phases/04-read-only-content/04-03-SUMMARY.md", ".planning/phases/04-read-only-content/04-04-PLAN.md", ".planning/phases/04-read-only-content/04-04-SUMMARY.md", ".planning/phases/04-read-only-content/04-05-PLAN.md", ".planning/phases/04-read-only-content/04-05-SUMMARY.md", ".planning/phases/04-read-only-content/04-06-PLAN.md", ".planning/phases/04-read-only-content/04-06-SUMMARY.md", ".planning/phases/04-read-only-content/04-07-PLAN.md", ".planning/phases/04-read-only-content/04-07-SUMMARY.md", ".planning/phases/04-read-only-content/04-08-PLAN.md", ".planning/phases/04-read-only-content/04-08-SUMMARY.md", ".planning/phases/04-read-only-content/04-09-PLAN.md", ".planning/phases/04-read-only-content/04-09-SUMMARY.md", ".planning/phases/04-read-only-content/04-10-PLAN.md", ".planning/phases/04-read-only-content/04-10-SUMMARY.md", "src/content/address.ts", "src/content/array-join.ts", "src/content/cache-store.ts", "src/content/docx-read.ts", "src/content/download.ts", "src/content/etag.ts", "src/content/headers.ts", "src/content/images.ts", "src/content/listing.ts", "src/content/parse.ts", "src/content/refresh-routes.ts", "src/content/routes.ts", "src/content/service.ts", "src/content/single-flight.ts", "src/content/unreachable.ts", "src/content/xlsx-read.ts", "src/content/zip-limits.ts", "test/integration/content-cache.test.ts", "test/integration/read-canary.test.ts", "test/integration/read-download.test.ts", "test/integration/read-limits.test.ts", "test/integration/read-listing.test.ts", "test/integration/read-mirror.test.ts", "test/integration/read-refresh.test.ts", "test/integration/read.test.ts"]
-covered_digest: "v4:sha256:9b2ba7b217e8caad670884ad6b625a7348971cf83aeca8468c81cc13ed06d2d2"
+covered_files: [".planning/phases/04-read-only-content/04-01-PLAN.md", ".planning/phases/04-read-only-content/04-01-SUMMARY.md", ".planning/phases/04-read-only-content/04-02-PLAN.md", ".planning/phases/04-read-only-content/04-02-SUMMARY.md", ".planning/phases/04-read-only-content/04-03-PLAN.md", ".planning/phases/04-read-only-content/04-03-SUMMARY.md", ".planning/phases/04-read-only-content/04-04-PLAN.md", ".planning/phases/04-read-only-content/04-04-SUMMARY.md", ".planning/phases/04-read-only-content/04-05-PLAN.md", ".planning/phases/04-read-only-content/04-05-SUMMARY.md", ".planning/phases/04-read-only-content/04-06-PLAN.md", ".planning/phases/04-read-only-content/04-06-SUMMARY.md", ".planning/phases/04-read-only-content/04-07-PLAN.md", ".planning/phases/04-read-only-content/04-07-SUMMARY.md", ".planning/phases/04-read-only-content/04-08-PLAN.md", ".planning/phases/04-read-only-content/04-08-SUMMARY.md", ".planning/phases/04-read-only-content/04-09-PLAN.md", ".planning/phases/04-read-only-content/04-09-SUMMARY.md", ".planning/phases/04-read-only-content/04-10-PLAN.md", ".planning/phases/04-read-only-content/04-10-SUMMARY.md", "src/content/address.ts", "src/content/array-join.ts", "src/content/cache-store.ts", "src/content/docx-read.ts", "src/content/download.ts", "src/content/etag.ts", "src/content/headers.ts", "src/content/images.ts", "src/content/listing.ts", "src/content/parse.ts", "src/content/problem.ts", "src/content/refresh-routes.ts", "src/content/routes.ts", "src/content/service.ts", "src/content/single-flight.ts", "src/content/unreachable.ts", "src/content/xlsx-read.ts", "src/content/zip-limits.ts", "test/helpers/mirror.ts", "test/helpers/read-app.ts", "test/integration/content-cache.test.ts", "test/integration/read-canary.test.ts", "test/integration/read-docx.test.ts", "test/integration/read-download.test.ts", "test/integration/read-images.test.ts", "test/integration/read-limits.test.ts", "test/integration/read-listing.test.ts", "test/integration/read-mirror.test.ts", "test/integration/read-refresh.test.ts", "test/integration/read.test.ts", "test/integration/ready.test.ts", "test/unit/content-address.test.ts", "test/unit/content-array-join.test.ts", "test/unit/content-config.test.ts", "test/unit/content-docx.test.ts", "test/unit/content-etag.test.ts", "test/unit/content-headers.test.ts", "test/unit/content-images.test.ts", "test/unit/content-listing.test.ts", "test/unit/content-parse.test.ts", "test/unit/content-xlsx.test.ts", "test/unit/content-zip-limits.test.ts", "test/unit/single-flight.test.ts", "vitest.config.ts"]
+covered_digest: "v4:sha256:dfcbbcbe568283aba3d3b7480be84d4e51f31ea4ee589d8d4eb0cbf79a28f160"
 behavior_unverified: 0
 overrides_applied: 0
-decision_coverage:
-  honored: 26
-  total: 26
-  not_honored: []
+re_verification:
+  previous_status: passed
+  previous_score: 5/5
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 4: Read-only Content Verification Report
 
 **Phase Goal:** API consumers read Drive-edited spreadsheets, Word documents and files as fast, cached JSON and Markdown, while staff keep working in Drive.
-**Verified:** 2026-11-29T21:01:00Z
+**Verified:** 2026-11-30T13:30:00Z
 **Status:** passed
-**Re-verification:** No — initial verification
+**Re-verification:** Yes. The previous report went stale because `test/integration/read-mirror.test.ts` (and `vitest.config.ts`) changed in `bbcd569` after it ran. All truths were re-checked against HEAD `bbcd569`; no regressions.
 
-**MVP note:** ROADMAP marks `mode: mvp`, but the roadmap goal string is not in canonical user-story form (`user-story.validate` → `false`). Verification uses ROADMAP success criteria 1–5 as the contract; the tracer plan (04-01) user story is used for flow coverage below.
+**MVP note:** ROADMAP marks `mode: mvp`, but the goal string is not in canonical user-story form. The ROADMAP success criteria 1-5 are used as the contract.
+
+## What changed since the previous verification
+
+`bbcd569` touched only test infrastructure: it removed vitest 5 pool options that no longer exist (`minWorkers`, `poolOptions`; `fileParallelism: false` plus `maxWorkers: 1` remains) and made `read-mirror.test.ts` `beforeAll` wait until the mirror workbook holds the header plus both records (`readRows(file, "contact").rows.length >= 3`). No `src/` file changed. `readRows` and `waitUntil` exist in `test/helpers/mirror.ts` and are correctly typed. The wait closes a real race: a debounced first upload holding one record could otherwise be cached by the sheet read.
 
 ## Goal Achievement
-
-### User Flow Coverage (MVP)
-
-User story (from 04-01 PLAN): *As an API consumer building a small organisation's website, I want to read Drive-edited spreadsheets, Word documents and files as fast, cached JSON and Markdown, so that staff keep working in Drive while the site stays fast and safe.*
-
-| Step | Expected | Evidence | Status |
-| ---- | -------- | -------- | ------ |
-| Staff save `budget.xlsx` on an anonymous read mount | File addressable under `/v1/{mount}/...` | `parseContentAddress`, `registerContentRoutes`, `test/integration/read.test.ts` | ✓ |
-| Site fetches workbook as JSON rows | 200 `application/json` workbook envelope with header-derived fields | `readWorkbook`, `test/integration/read.test.ts`, `test/unit/content-xlsx.test.ts` | ✓ |
-| Repeat fetch stays fast | MongoDB `content_cache`, no Drive read within TTL | `ContentService`, `ContentCacheStore`, `test/integration/content-cache.test.ts` | ✓ |
-| Staff edit Word doc; site gets safe Markdown | mammoth → turndown, scheme allow-list | `docx-read.ts`, `test/unit/content-docx.test.ts`, `test/integration/read-docx.test.ts` | ✓ |
-| List folder / download attachments | Shallow listing + `nosniff` downloads | `listing.ts`, `download.ts`, `test/integration/read-listing.test.ts`, `test/integration/read-download.test.ts` | ✓ |
 
 ### Observable Truths (ROADMAP Success Criteria)
 
 | # | Truth | Status | Evidence |
-| --- | ------- | ---------- | -------------- |
-| 1 | API consumer can read `.xlsx` as JSON rows (header fields); every sheet and column exposed (hidden included) | ✓ VERIFIED | `src/content/xlsx-read.ts`, `headers.ts`, `array-join.ts`; `test/unit/content-xlsx.test.ts` "includes hidden sheets and columns"; `test/integration/read-mirror.test.ts` |
-| 2 | API consumer can read `.docx` as sanitised Markdown; images to assets mount else dropped | ✓ VERIFIED | `docx-read.ts`, `images.ts`; `test/unit/content-docx.test.ts` (no `javascript:`); `test/integration/read-images.test.ts` extraction + drop-without-config |
-| 3 | Shallow folder list + downloads with `nosniff` attachments | ✓ VERIFIED | `listing.ts`, `download.ts` (`x-content-type-options: nosniff`); integration listing/download suites |
-| 4 | Mongo cache, TTL, single-flight, ETag/304/Cache-Control, stale-if-error on Drive down, parse failures at once | ✓ VERIFIED | `service.ts` + `single-flight.ts` + `unreachable.ts`; `test/integration/content-cache.test.ts` (TTL, single-flight, stale, parse-not-stale); `etag.ts` + read route 304 tests |
-| 5 | Size/compression limits before parse; operator `POST /cache/refresh` | ✓ VERIFIED | `zip-limits.ts`; `test/integration/read-limits.test.ts`; `refresh-routes.ts` + `test/integration/read-refresh.test.ts` |
+| --- | ----- | ------ | -------- |
+| 1 | `.xlsx` read as JSON rows with header-derived fields; every sheet and column exposed, hidden included | VERIFIED | `src/content/xlsx-read.ts`, `headers.ts`, `array-join.ts`; unit `content-xlsx.test.ts` ("includes hidden sheets and columns"), 560/560 unit pass at HEAD; HTTP round trip in `read.test.ts` and `read-mirror.test.ts` (CI integration job green at HEAD) |
+| 2 | `.docx` read as sanitised Markdown (no `javascript:` etc.); images extracted to the assets mount else dropped | VERIFIED | `docx-read.ts` (`ALLOWED_SCHEMES = http, https, mailto, tel`; control-char/whitespace stripping before scheme check); `images.ts`, `service.ts` (`createImageSink` only when `#images` is configured); unit `content-docx.test.ts`, `content-images.test.ts`; integration `read-docx.test.ts`, `read-images.test.ts` |
+| 3 | Shallow folder list and downloads as attachments with `nosniff` | VERIFIED | `listing.ts`, `service.ts#refreshListing` (`view.list(path)`, shallow); `download.ts` L34 `content-disposition: attachment` and L123 `x-content-type-options: nosniff`; unit `content-listing.test.ts`; integration `read-listing.test.ts`, `read-download.test.ts` |
+| 4 | Mongo cache with TTL, single-flight, `ETag`/`Cache-Control`/`304`, stale-if-error only when Drive is down, parse failures reported at once | VERIFIED | `service.ts#get` (TTL check, `#refreshFlight.run`, stale served only when `driveState()==="unavailable"` or `storageUnreachableForStale`); parse failure is persisted as `failed` payload and overwrites the older good entry (not served stale); `routes.ts` L69-74 (`etag`, `cache-control`, `ifNoneMatch` then 304); unit `single-flight.test.ts`, `content-etag.test.ts`; integration `content-cache.test.ts` |
+| 5 | Over-limit `.xlsx`/`.docx` rejected before parse; Operator can force a cache refresh | VERIFIED | `parse.ts` reads with `maxFileBytes` cap, then `inspectZip` (`zip-limits.ts` L188-197: `maxUncompressedBytes`, `maxCompressionRatio`) before any parser runs; `refresh-routes.ts` `POST /cache/refresh` gated by `requireGrant(keyStore, "cache", "refresh")`, `force: true`; registered in `app.ts` L69; unit `content-zip-limits.test.ts`; integration `read-limits.test.ts`, `read-refresh.test.ts` |
 
 **Score:** 5/5 truths verified (0 present, behavior-unverified)
 
-### PLAN prohibition (test-tier)
+### Integration evidence (Docker daemon not used locally)
 
-| Prohibition | Status | Evidence |
-| ------------- | ------ | -------- |
-| Mount MUST NOT be served without explicit `policy` | ✓ VERIFIED (prohibition) | `read.test.ts` "returns 404 for missing, unserved…" (`/v1/forms/…` on read-write mount without policy); routes only registered for served mounts |
+Local Docker was not used for this run. The integration slice that exercises truths 1-5 over HTTP, MongoDB and WebDAV was instead confirmed by CI on the exact commit under verification:
 
-### Deferred Items
-
-None — no later milestone phases defer read-content gaps.
-
-### Advisory (New Scope, Unevidenced)
-
-Initial verification — section N/A.
+- GitHub Actions run 46382439315 (`https://github.com/europeanresolve/mailbox-org-drive-rest-api/actions/runs/46382439315`), `headSha` = `bbcd569ac84e54ecf57c245bc81140952dad0c1d` = local HEAD = `origin/main`. Conclusion `success`; jobs `check`, `integration` and `image` all `success`.
+- The `integration` job runs `docker compose up -d --wait` then `pnpm test:integration`; its log shows `Test Files 31 passed (31)`.
+- Working tree has no tracked modifications (only three untracked TDD evidence files), so CI tested the code verified here.
 
 ### Required Artifacts
 
-All 10 plan `must_haves.artifacts` entries: **28/28 passed** (`gsd_run query verify.artifacts` per plan).
+27/27 plan `must_haves.artifacts` pass (`verify.artifacts` per plan: 8, 3, 2, 2, 3, 3, 2, 1, 1, 2). All are substantive (`src/content/*.ts`, 2,519 lines in total) and wired.
 
 ### Key Link Verification
 
-All 10 plan `must_haves.key_links` entries: **24/24 verified** (`gsd_run query verify.key-links` per plan).
-
-Representative wiring (grep-confirmed): `buildApp` → `registerContentRoutes`; `ContentService` → `parseContent` / `readWorkbook` / `SingleFlight`; `server.ts` → `new ContentService`; mount hardening → `anonymousRateLimit` / origin guard.
+26/26 plan `must_haves.key_links` verified (`verify.key-links` per plan: 5, 3, 2, 3, 3, 3, 2, 1, 3, 1). Spot-confirmed by grep: `app.ts` -> `registerContentRoutes` and `registerCacheRoutes`; `server.ts` -> `new ContentService`; `service.ts` -> `parseContent`, `SingleFlight`, `createImageSink`.
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data variable | Source | Status |
 | -------- | ------------- | ------ | ------ |
-| Workbook JSON | sheet rows | Drive `MountView.read` → exceljs parse → Mongo cache by ETag | ✓ FLOWING |
-| Markdown JSON | `markdown` | Drive bytes → mammoth → turndown | ✓ FLOWING |
-| Listing items | `items[]` | Drive PROPFIND + optional cache parse for `.xlsx` metadata | ✓ FLOWING |
-| Download body | stream | Drive read (not Mongo-cached per D-25) | ✓ FLOWING |
-| Extracted images | PNG/JPEG bytes | Written to images mount; served via document URL policy | ✓ FLOWING |
+| Workbook JSON | sheet rows | `view.read` -> `parseContent` -> exceljs -> Mongo `content_cache` keyed on ETag | FLOWING |
+| Markdown JSON | `markdown` | `view.read` -> mammoth -> turndown | FLOWING |
+| Listing items | `items[]` | `view.list` (PROPFIND) plus cached workbook row counts | FLOWING |
+| Download body | stream | Drive read (not Mongo-cached, by design D-25) | FLOWING |
+| Extracted images | image bytes | written via `ImageSink` to the images mount, served under the document URL | FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 | -------- | ------- | ------ | ------ |
-| Content unit tests | `pnpm exec vitest run --project unit test/unit/content-*` | 93/93 pass | ✓ PASS |
-| Read integration slice | `pnpm exec vitest run --project integration test/integration/read*.test.ts test/integration/content-cache.test.ts` | 86/86 pass (isolated run) | ✓ PASS |
-| Single-flight refresh | `vitest run -t "single-flights concurrent refreshes"` (content-cache) | pass in suite | ✓ PASS |
-| Parse failure not stale | `vitest run -t "returns parse failure instead of an older good payload"` | pass in suite | ✓ PASS |
-| Module exports | `node -e "import('./src/content/service.ts')"` | import OK | ✓ PASS |
+| Unit suite | `pnpm exec vitest run --project unit` | 41 files, 560/560 pass | PASS |
+| Typecheck | `pnpm exec tsc --noEmit` | exit 0 | PASS |
+| Lint/format | `pnpm exec biome ci .` | exit 0, 157 files | PASS |
+| Integration suite | CI `pnpm test:integration` at `bbcd569` | 31 files pass | PASS (CI) |
 
 ### Probe Execution
 
-No `scripts/*/tests/probe-*.sh` declared for Phase 4 — **N/A**.
+No `scripts/*/tests/probe-*.sh` declared for Phase 4: N/A.
 
 ### Requirements Coverage
 
-| Requirement | Description | Status | Evidence |
-| ----------- | ----------- | ------ | -------- |
-| READ-01 | `.xlsx` JSON rows from headers | ✓ SATISFIED | xlsx-read + read integration |
-| READ-02 | All sheets/columns exposed | ✓ SATISFIED | unit xlsx hidden test |
-| READ-03 | Sanitised Markdown | ✓ SATISFIED | content-docx tests |
-| READ-04 | Images to assets mount else drop | ✓ SATISFIED | read-images integration |
-| READ-05 | List + nosniff download | ✓ SATISFIED | listing + download tests |
-| READ-06 | Mongo cache / TTL | ✓ SATISFIED | content-cache tests |
-| READ-07 | Stale-if-error vs parse-at-once | ✓ SATISFIED | content-cache + service |
-| READ-08 | Single-flight | ✓ SATISFIED | single-flight unit + cache integration |
-| READ-09 | ETag / 304 / Cache-Control | ✓ SATISFIED | read + etag tests |
-| READ-10 | Pre-parse limits | ✓ SATISFIED | read-limits integration |
-| READ-11 | Operator cache refresh | ✓ SATISFIED | refresh-routes + read-refresh |
+Requirement IDs declared across the 10 PLAN frontmatters: READ-01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11 (all 11). These match the ROADMAP Phase 4 requirement list and the REQUIREMENTS.md traceability table (all `Phase 4 | Complete`). No orphaned IDs.
 
-No orphaned Phase 4 requirement IDs in REQUIREMENTS.md.
+| Requirement | Source Plans | Status | Evidence |
+| ----------- | ------------ | ------ | -------- |
+| READ-01 | 04-01, 04-02, 04-05 | SATISFIED | `xlsx-read.ts`, `read.test.ts` |
+| READ-02 | 04-05, 04-10 | SATISFIED | hidden sheets/columns unit test |
+| READ-03 | 04-06, 04-10 | SATISFIED | `docx-read.ts` scheme allow-list, `content-docx.test.ts` |
+| READ-04 | 04-03, 04-09, 04-10 | SATISFIED | `images.ts`, `read-images.test.ts` |
+| READ-05 | 04-07, 04-10 | SATISFIED | `listing.ts`, `download.ts` nosniff attachment |
+| READ-06 | 04-01, 04-04 | SATISFIED | `service.ts` TTL, `content-cache.test.ts` |
+| READ-07 | 04-04, 04-10 | SATISFIED | `#handleRefreshError`, `unreachable.ts` |
+| READ-08 | 04-04, 04-10 | SATISFIED | `single-flight.ts` plus `#refreshFlight` |
+| READ-09 | 04-01, 04-02, 04-07, 04-09, 04-10 | SATISFIED | `routes.ts` ETag/304/Cache-Control |
+| READ-10 | 04-08 | SATISFIED | `zip-limits.ts`, `parse.ts` |
+| READ-11 | 04-02, 04-04, 04-10 | SATISFIED | `refresh-routes.ts` |
 
-### Test Quality Audit
+### PLAN prohibition (test-tier)
 
-| Test file | Linked req | Active | Skipped | Circular | Assertion level | Verdict |
-| --------- | ---------- | ------ | ------- | -------- | --------------- | ------- |
-| `test/integration/content-cache.test.ts` | READ-06–08, READ-07 | many | 0 | none | behavioral | OK |
-| `test/integration/read-images.test.ts` | READ-04 | many | 0 | none | behavioral | OK |
-| `test/integration/read-limits.test.ts` | READ-10 | several | 0 | none | value | OK |
-| `test/unit/content-docx.test.ts` | READ-03 | several | 0 | none | value | OK |
-
-**Disabled tests on requirements:** 0  
-**Circular patterns detected:** 0  
-**Insufficient assertions:** 0  
-
-**Integration isolation note (ℹ️):** `read-listing.test.ts` "lists a folder…" fails when run after some other integration files (extra entries under `reports/` from shared WebDAV roots). **Passes 7/7 in isolation.** Not a product gap; harden test fixtures or per-run cleanup.
-
-### Decision Coverage
-
-All trackable CONTEXT.md decisions are honored by shipped artifacts. (**26/26**)
+| Prohibition | Status | Evidence |
+| ----------- | ------ | -------- |
+| A mount MUST NOT be served without an explicit `policy` | VERIFIED | `read.test.ts` asserts 404 for an unserved mount; read routes are registered only for served mounts. Enforcement test exists and passed in CI |
 
 ### Anti-Patterns Found
 
 | File | Pattern | Severity | Impact |
 | ---- | ------- | -------- | ------ |
-| `test/integration/read-listing.test.ts` | Order-dependent assertion vs shared mount state | ℹ️ Info | Flaky full-suite run; behavior correct |
+| `src/content/`, `test/integration/read*.test.ts`, `content-cache.test.ts` | `TBD`/`FIXME`/`XXX`/`TODO`/`HACK` scan | none | clean |
+| `test/` | `.skip`/`.todo`/`xit` scan | none | no disabled tests |
+| `test/integration/read-mirror.test.ts` L35 | `readRows` throws if the `contact` sheet is absent while the file already exists | Info | A mid-write read is not expected (mirror writes via tmp + move); worst case is a `beforeAll` failure, not a product defect |
+| `.planning/phases/04-read-only-content/` | Three untracked TDD evidence files (`04-02-task1-red-*`, `tdd-red-04-08-task1.json`) | Info | Housekeeping for the orchestrator commit |
 
-No `TBD`/`FIXME`/`XXX` in `src/content/`.
+The earlier `read-listing.test.ts` order-dependence note is addressed by `5943ff8` (serialised integration suite, isolated WebDAV harness paths); the full suite passed in CI.
 
 ### Human Verification Required
 
-N/A — backend read API; acceptance criteria exercised by integration/unit tests. No ⚠️ behavior-unverified truths.
+None. This is a backend read API whose acceptance criteria are exercised by automated unit tests and the CI integration run.
 
 ### Gaps Summary
 
-None. Phase 4 delivers the read-only content surface, cache semantics, documents, listings, downloads, limits, images, operator refresh, and READ requirement rewording in REQUIREMENTS.md. Optional follow-up: fix integration test isolation for `read-listing.test.ts` when running the full `test:integration` suite.
+None. All five ROADMAP success criteria hold at HEAD `bbcd569`, all 11 READ requirements are accounted for, and no `src/` code changed since the previous pass. The only delta is test-infrastructure hardening, which CI confirms green.
 
 ---
 
-_Verified: 2026-11-29T21:01:00Z_  
+_Verified: 2026-11-30T13:30:00Z_
 _Verifier: Claude (gsd-verifier)_
